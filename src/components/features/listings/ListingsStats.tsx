@@ -1,3 +1,4 @@
+import { useListingStats } from "@/hooks/queries"
 import {
   Building2,
   CheckCircle2,
@@ -5,46 +6,44 @@ import {
   XCircle,
   type LucideIcon,
 } from "lucide-react"
-import { mockListings, type ListingItem } from "@/data/dummyData"
 
 interface StatItem {
   label: string
   value: number
+  subText: string
   icon: LucideIcon
   color: string
 }
 
-interface ListingsStatsProps {
-  items?: ListingItem[]
-}
-
-const ListingsStats = ({ items = mockListings }: ListingsStatsProps) => {
-  const approvedCount = items.filter((i) => i.status === "Approved").length
-  const pendingCount = items.filter((i) => i.status === "Pending").length
-  const rejectedCount = items.filter((i) => i.status === "Rejected").length
+const ListingsStats = () => {
+  const { data: statsData, isLoading } = useListingStats()
 
   const stats: StatItem[] = [
     {
       label: "Total Listings",
-      value: items.length,
+      value: statsData?.totalListings ?? 0,
+      subText: "All registered businesses",
       icon: Building2,
       color: "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10",
     },
     {
       label: "Approved",
-      value: approvedCount,
+      value: statsData?.approvedListings ?? 0,
+      subText: "Live & verified listings",
       icon: CheckCircle2,
       color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10",
     },
     {
       label: "Pending",
-      value: pendingCount,
+      value: statsData?.pendingListings ?? 0,
+      subText: "Awaiting admin review",
       icon: Clock,
       color: "text-amber-600 dark:text-amber-400 bg-amber-500/10",
     },
     {
       label: "Rejected",
-      value: rejectedCount,
+      value: statsData?.rejectedListings ?? 0,
+      subText: "Declined listings",
       icon: XCircle,
       color: "text-rose-600 dark:text-rose-400 bg-rose-500/10",
     },
@@ -67,8 +66,17 @@ const ListingsStats = ({ items = mockListings }: ListingsStatsProps) => {
                 <Icon className="size-4" />
               </div>
             </div>
-            <p className="text-2xl font-bold mt-2 text-foreground">
-              {stat.value}
+            <div className="mt-2 flex items-baseline gap-2">
+              {isLoading ? (
+                <div className="h-8 w-12 bg-muted/60 animate-pulse rounded-md" />
+              ) : (
+                <span className="text-2xl font-bold text-foreground">
+                  {stat.value}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {stat.subText}
             </p>
           </div>
         )

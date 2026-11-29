@@ -1,5 +1,4 @@
 import { PageHeader } from "@/components/common/PageHeader"
-import { mockListings } from "@/data/dummyData"
 import ListingsStats from "@/components/features/listings/ListingsStats"
 import ListingsTable from "@/components/features/listings/ListingsTable"
 
@@ -11,9 +10,9 @@ const Listings = () => {
         description="Review, verify, moderate, and manage registered business profiles across the platform."
       />
 
-      <ListingsStats items={mockListings} />
+      <ListingsStats />
 
-      <ListingsTable items={mockListings} />
+      <ListingsTable />
     </div>
   )
 }

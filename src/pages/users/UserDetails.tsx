@@ -4,7 +4,7 @@ import UserRegisteredListings from "@/components/features/users/UserRegisteredLi
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { UserStatus } from "@/enums"
-import { useUpdateUserStatus, useUserById } from "@/hooks/queries"
+import { useListings, useUpdateUserStatus, useUserById } from "@/hooks/queries"
 import { formatDate } from "@/lib/utils"
 import {
   ArrowLeft,
@@ -27,6 +27,10 @@ const UserDetails = () => {
   const [isAlertOpen, setIsAlertOpen] = useState(false)
 
   const { data: user, isLoading } = useUserById(id || "")
+  const { data: userListingsData, isLoading: isListingsLoading } = useListings({
+    userId: id,
+    pageLimit: 50,
+  })
   const { mutate: updateStatus, isPending: isUpdatingStatus } = useUpdateUserStatus()
 
   if (isLoading || !user) {
@@ -201,7 +205,10 @@ const UserDetails = () => {
 
         {/* Right Column: Registered Business Listings (lg:col-span-8) */}
         <div className="lg:col-span-8 space-y-6">
-          <UserRegisteredListings listings={[]} />
+          <UserRegisteredListings
+            listings={userListingsData?.data ?? []}
+            isLoading={isListingsLoading}
+          />
         </div>
       </div>
 

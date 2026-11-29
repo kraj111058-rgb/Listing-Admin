@@ -5,4 +5,5 @@ export * from "./banner-ad-inquiry.enum"
 export * from "./subscription-plan.enum"
 export * from "./location.enum"
 export * from "./category.enum"
+export * from "./listing.enum"
 

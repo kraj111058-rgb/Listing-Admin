@@ -72,3 +72,12 @@ export function formatDate(
 
   return `${datePart} · ${timePart}`
 }
+
+/**
+ * Checks whether a subscription plan has expired based on plan_expires_at ISO timestamp.
+ */
+export function isPlanExpired(planExpiresAt?: string | null): boolean {
+  if (!planExpiresAt) return false
+  const expiresTime = new Date(planExpiresAt).getTime()
+  return !Number.isNaN(expiresTime) && expiresTime <= Date.now()
+}

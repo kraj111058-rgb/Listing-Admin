@@ -1,27 +1,36 @@
-import { useMemo } from "react"
-import { Link } from "react-router-dom"
-import {
-  ArrowUpRight,
-  CheckCircle2,
-  Clock,
-  XCircle,
-  Star,
-  MapPin,
-  Eye,
-  Crown,
-  Building2,
-} from "lucide-react"
-import { mockListings, type ListingItem } from "@/data/dummyData"
 import DataTable, { type ColumnDef } from "@/components/common/DataTable"
 import { Badge } from "@/components/ui/badge"
+import { ListingApprovalStatus, ListingPlanTier } from "@/enums"
+import { useListings } from "@/hooks/queries"
+import type { ListingWithRelations } from "@/types"
+import {
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Crown,
+  Eye,
+  MapPin,
+  Star,
+  XCircle,
+} from "lucide-react"
+import { useMemo } from "react"
+import { Link } from "react-router-dom"
 
 const RecentListingsTable = () => {
-  // Use mockListings directly - show 6 latest items
-  const listings = useMemo(() => mockListings.slice(0, 6), [])
+  const { data: listingsResponse, isLoading } = useListings({
+    page: 1,
+    pageLimit: 6,
+  })
 
-  const columns = useMemo<ColumnDef<ListingItem>[]>(
+  const listings = useMemo(
+    () => listingsResponse?.data ?? [],
+    [listingsResponse?.data]
+  )
+
+  const columns = useMemo<ColumnDef<ListingWithRelations>[]>(
     () => [
-      // 1. Business Column (Cover Image + Name + Category badge replacing ID + Rating/Reviews)
+      // 1. Business Column
       {
         id: "business",
         header: "Business",
@@ -48,18 +57,22 @@ const RecentListingsTable = () => {
                 >
                   {item.name}
                 </Link>
-                <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5 flex-wrap">
-                  {/* Category badge replacing ID */}
-                  <Badge variant="info" className="text-[11px] font-semibold py-0 px-1.5">
-                    {item.category}
-                  </Badge>
+                <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                  {item.category?.name && (
+                    <Badge
+                      variant="info"
+                      className="text-[11px] font-semibold py-0 px-1.5"
+                    >
+                      {item.category.name}
+                    </Badge>
+                  )}
                   <span>•</span>
                   <span className="inline-flex items-center gap-0.5 text-amber-500 font-semibold">
                     <Star className="size-3 fill-amber-500 text-amber-500" />
-                    {item.rating}
+                    {item.rating || 0}
                   </span>
                   <span className="text-muted-foreground/70">
-                    ({item.reviews})
+                    ({item.reviews_count || 0})
                   </span>
                 </div>
               </div>
@@ -68,19 +81,21 @@ const RecentListingsTable = () => {
         },
       },
 
-      // 2. Owner Column (Owner Name + Owner Email)
+      // 2. Owner Column
       {
         id: "owner",
         header: "Owner",
         cell: ({ row }) => {
           const item = row.original
+          const ownerName = item.user?.name;
+          const ownerEmail = item.user?.email || item.email
           return (
             <div className="min-w-[140px] space-y-0.5">
               <span className="text-xs sm:text-sm font-semibold text-foreground truncate block">
-                {item.ownerName}
+                {ownerName}
               </span>
               <span className="text-xs text-muted-foreground truncate block">
-                {item.ownerEmail}
+                {ownerEmail}
               </span>
             </div>
           )
@@ -92,77 +107,105 @@ const RecentListingsTable = () => {
         id: "plan",
         header: "Plan",
         cell: ({ row }) => {
-          const plan = row.original.plan || "Free"
+          const item = row.original
+          const planName = item.plan?.name || item.plan_tier || "Free"
 
-          if (plan === "Featured Pro") {
+          if (
+            item.plan_tier === ListingPlanTier.FEATURED_PRO ||
+            planName.toLowerCase().includes("pro")  
+          ) {
             return (
               <Badge
                 variant="info"
-                className="gap-1 text-[11px] font-semibold px-2 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20 shadow-2xs"
+                className="gap-1 text-[11px] font-semibold px-2 py-0.5 shadow-2xs"
               >
-                <Crown className="size-2.5 text-purple-600 dark:text-purple-400" />
-                Featured Pro
+                <Crown className="size-2.5 text-primary" />
+                {planName}
               </Badge>
             )
           }
-          if (plan === "Featured") {
+          if (
+            item.plan_tier === ListingPlanTier.FEATURED ||
+            planName.toLowerCase().includes("featured")
+          ) {
             return (
               <Badge
                 variant="warning"
                 className="gap-1 text-[11px] font-semibold px-2 py-0.5 shadow-2xs"
               >
                 <Crown className="size-2.5 text-amber-600" />
-                Featured
+                {planName}
               </Badge>
             )
           }
           return (
-            <Badge variant="secondary" className="text-[11px] font-medium px-2 py-0.5">
-              Free
+            <Badge
+              variant="secondary"
+              className="gap-1 text-[11px] font-semibold px-2 py-0.5 shadow-2xs"
+            >
+              {planName}
             </Badge>
           )
         },
       },
 
-      // 4. Status Column (Approved / Pending / Rejected)
+      // 4. Status Column
       {
         id: "status",
         header: "Status",
         cell: ({ row }) => {
-          const status = row.original.status
-          return (
-            <Badge
-              variant={
-                status === "Approved"
-                  ? "success"
-                  : status === "Pending"
-                    ? "warning"
-                    : "danger"
-              }
-              className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5"
-            >
-              {status === "Approved" ? (
-                <CheckCircle2 className="size-3" />
-              ) : status === "Pending" ? (
-                <Clock className="size-3" />
-              ) : (
-                <XCircle className="size-3" />
-              )}
-              {status}
-            </Badge>
-          )
+          const status = row.original.approval_status
+          switch (status) {
+            case ListingApprovalStatus.APPROVED:
+              return (
+                <Badge
+                  variant="success"
+                  className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5"
+                >
+                  <CheckCircle2 className="size-3" />
+                  Approved
+                </Badge>
+              )
+            case ListingApprovalStatus.PENDING:
+              return (
+                <Badge
+                  variant="warning"
+                  className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5"
+                >
+                  <Clock className="size-3" />
+                  Pending
+                </Badge>
+              )
+            case ListingApprovalStatus.REJECTED:
+              return (
+                <Badge
+                  variant="danger"
+                  className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5"
+                >
+                  <XCircle className="size-3" />
+                  Rejected
+                </Badge>
+              )
+            default:
+              return <Badge variant="secondary">{status}</Badge>
+          }
         },
       },
 
-      // 5. Actions Column (Map Icon & Eye Details Icon)
+      // 5. Actions Column
       {
         id: "actions",
         header: "Actions",
         cell: ({ row }) => {
           const item = row.original
-          const lat = item.latitude || "18.9217"
-          const lng = item.longitude || "72.8332"
-          const mapUrl = `https://www.google.com/maps?q=${lat},${lng}`
+          const lat = item.latitude
+          const lng = item.longitude
+          const mapUrl =
+            lat && lng
+              ? `https://www.google.com/maps?q=${lat},${lng}`
+              : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                  `${item.address || ""}, ${item.city?.name || ""}`
+                )}`
 
           return (
             <div className="flex items-center justify-end gap-1.5">
@@ -170,7 +213,7 @@ const RecentListingsTable = () => {
                 href={mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={`Open in Google Maps (${item.city})`}
+                title="Open in Google Maps"
                 className="size-8 rounded-lg border border-border bg-card hover:bg-primary/10 hover:border-primary/40 text-muted-foreground hover:text-primary flex items-center justify-center transition-all shadow-2xs cursor-pointer group/map"
               >
                 <MapPin className="size-3.5 group-hover/map:scale-110 transition-transform" />
@@ -194,6 +237,7 @@ const RecentListingsTable = () => {
     <DataTable
       columns={columns}
       data={listings}
+      isLoading={isLoading}
       title="Recent Listings"
       description="Latest businesses registered on your portal"
       toolbarActions={

@@ -1,8 +1,10 @@
-import { UserAvatar } from "@/components/common"
+import { Loader, UserAvatar } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { mockListings, type ListingItem, type ListingStatus } from "@/data/dummyData"
+import { ListingApprovalStatus, ListingPlanTier, ListingStatus } from "@/enums"
+import { useListingDetail } from "@/hooks/queries"
+import { formatDate, isPlanExpired } from "@/lib/utils"
 import {
   ArrowLeft,
   Building2,
@@ -26,59 +28,176 @@ import {
   Star,
   Tag,
   Users,
-  XCircle
+  XCircle,
 } from "lucide-react"
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 
-const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+const DAYS_OF_WEEK = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+]
 
 const ListingDetails = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
 
-  // Find listing by ID or fallback to first listing
-  const initialListing = mockListings.find((l) => l.id === id) || mockListings[0]
-  const [listing] = useState<ListingItem>(initialListing)
+  const { data: listing, isLoading, isError } = useListingDetail(id || "")
   const [activeTab, setActiveTab] = useState("basic")
   const [copiedSlug, setCopiedSlug] = useState(false)
 
   const handleCopySlug = () => {
-    if (listing.slug) {
+    if (listing?.slug) {
       navigator.clipboard.writeText(listing.slug)
       setCopiedSlug(true)
       setTimeout(() => setCopiedSlug(false), 2000)
     }
   }
 
-  const getStatusBadge = (status: ListingStatus) => {
+  const getStatusBadge = (status: ListingApprovalStatus) => {
     switch (status) {
-      case "Approved":
+      case ListingApprovalStatus.APPROVED:
         return (
-          <Badge variant="success" className="rounded-full px-2.5 py-0.75 gap-1 text-xs font-semibold">
+          <Badge
+            variant="success"
+            className="rounded-full px-2.5 py-0.75 gap-1 text-xs font-semibold"
+          >
             <CheckCircle2 className="size-3.5!" />
             Approved
           </Badge>
         )
-      case "Pending":
+      case ListingApprovalStatus.PENDING:
         return (
-          <Badge variant="warning" className="rounded-full px-2.5 py-0.75 gap-1 text-xs font-semibold">
+          <Badge
+            variant="warning"
+            className="rounded-full px-2.5 py-0.75 gap-1 text-xs font-semibold"
+          >
             <Clock className="size-3.5!" />
             Pending
           </Badge>
         )
-      case "Rejected":
+      case ListingApprovalStatus.REJECTED:
         return (
-          <Badge variant="danger" className="rounded-full px-2.5 py-0.75 gap-1 text-xs font-semibold">
+          <Badge
+            variant="danger"
+            className="rounded-full px-2.5 py-0.75 gap-1 text-xs font-semibold"
+          >
             <XCircle className="size-3.5!" />
             Rejected
           </Badge>
         )
+      default:
+        return <Badge variant="secondary">{status}</Badge>
     }
   }
 
+  const getPlanBadge = (
+    tier?: string,
+    name?: string,
+    expiresAt?: string | null
+  ) => {
+    const displayName = name || tier || "Free"
+    const lowerName = displayName.toLowerCase()
+    const isExpired = isPlanExpired(expiresAt)
+
+    let badge = (
+      <Badge
+        variant="secondary"
+        className="font-medium text-[10px] sm:text-[11px] px-2 py-0.5"
+      >
+        {displayName}
+      </Badge>
+    )
+
+    if (tier === ListingPlanTier.FEATURED_PRO || lowerName.includes("pro")) {
+      badge = (
+        <Badge
+          variant="info"
+          className="gap-1 font-semibold text-[10px] sm:text-[11px] px-2 py-0.5 shadow-2xs"
+        >
+          <Crown className="size-3 text-primary" />
+          {displayName}
+        </Badge>
+      )
+    } else if (
+      tier === ListingPlanTier.FEATURED ||
+      lowerName.includes("featured")
+    ) {
+      badge = (
+        <Badge
+          variant="warning"
+          className="gap-1 font-semibold text-[10px] sm:text-[11px] px-2 py-0.5 shadow-2xs"
+        >
+          <Crown className="size-3 text-amber-600" />
+          {displayName}
+        </Badge>
+      )
+    }
+
+    if (isExpired) {
+      return (
+        <div className="inline-flex items-center gap-1.5 flex-wrap">
+          {badge}
+          <Badge
+            variant="danger"
+            className="gap-1 font-semibold text-[10px] sm:text-[11px] px-2 py-0.5 shadow-2xs"
+          >
+            Expired
+          </Badge>
+        </div>
+      )
+    }
+
+    return badge
+  }
+
+  if (isLoading) {
+    return (
+      <Loader
+        fullScreen={false}
+        text="Loading listing details..."
+        className="py-24"
+      />
+    )
+  }
+
+  if (!listing || isError) {
+    return (
+      <div className="rounded-2xl border border-border bg-card p-12 text-center space-y-4">
+        <Building2 className="size-12 text-muted-foreground mx-auto" />
+        <h2 className="text-lg font-bold text-foreground">Listing Not Found</h2>
+        <p className="text-xs text-muted-foreground">
+          The requested business listing could not be found or has been removed.
+        </p>
+        <Button
+          onClick={() => navigate("/listings")}
+          variant="outline"
+          size="sm"
+          className="cursor-pointer"
+        >
+          <ArrowLeft className="size-4 mr-1.5" /> Back to Listings
+        </Button>
+      </div>
+    )
+  }
+
   const galleryPhotos = listing.gallery || []
-  const listingTags = listing.tags || ["business", "services", listing.city.toLowerCase()]
+  const listingTags = listing.tags || []
+  const planName = listing.plan?.name || listing.plan_tier || "Free"
+  const isApproved = listing.approval_status === ListingApprovalStatus.APPROVED
+  const isRejected = listing.approval_status === ListingApprovalStatus.REJECTED
+  const ownerName = listing.user?.name || "Business Owner"
+  const ownerEmail = listing.user?.email || listing.email
+  const ownerPhone = listing.user?.phone || listing.phone
+  const categoryName = listing.category?.name || "Uncategorized"
+  const locationText = [listing.city?.name, listing.state?.name]
+    .filter(Boolean)
+    .join(", ")
 
   return (
     <div className="space-y-6">
@@ -115,69 +234,88 @@ const ListingDetails = () => {
                 <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-foreground break-words">
                   {listing.name}
                 </h1>
-                {listing.status === "Approved" && (
-                  <span title="Approved Business" className="text-primary inline-flex items-center">
+                {isApproved && (
+                  <span
+                    title="Approved Business"
+                    className="text-primary inline-flex items-center"
+                  >
                     <ShieldCheck className="size-4.5 sm:size-5 fill-primary/20 text-primary" />
                   </span>
                 )}
-                {listing.plan && listing.plan !== "Free" && (
-                  <Badge variant="warning" className="gap-1 font-semibold text-[10px] sm:text-[11px] px-2 py-0.5">
-                    <Crown className="size-3 text-amber-600" />
-                    {listing.plan}
-                  </Badge>
+                {getPlanBadge(
+                  listing.plan_tier,
+                  listing.plan?.name,
+                  listing.plan_expires_at
                 )}
               </div>
 
               <p className="text-xs sm:text-sm text-muted-foreground font-medium max-w-3xl leading-relaxed break-words">
-                {listing.shortDescription || `Approved business profile registered under ${listing.category} directory.`}
+                {listing.short_description ||
+                  `Business profile registered under ${categoryName} directory.`}
               </p>
             </div>
           </div>
 
           {/* Quick Status Pill */}
           <div className="flex items-center gap-2 flex-wrap shrink-0 self-start sm:self-auto">
-            {getStatusBadge(listing.status)}
+            {getStatusBadge(listing.approval_status)}
           </div>
         </div>
 
         {/* Quick Overview Meta Strip */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3.5 mt-4 border-t border-border text-xs">
           <Badge variant="secondary" className="font-semibold px-2.5 py-0.5">
-            {listing.category}
+            {categoryName}
           </Badge>
 
-          <span className="inline-flex items-center gap-1 text-muted-foreground font-medium">
-            <MapPin className="size-3.5 text-primary shrink-0" />
-            <span className="truncate max-w-[200px]">{listing.city}, {listing.state}</span>
-          </span>
+          {locationText && (
+            <span className="inline-flex items-center gap-1 text-muted-foreground font-medium">
+              <MapPin className="size-3.5 text-primary shrink-0" />
+              <span className="truncate max-w-[200px]">{locationText}</span>
+            </span>
+          )}
 
           <span className="inline-flex items-center gap-1 font-bold text-amber-500">
             <Star className="size-3.5 fill-amber-500 text-amber-500 shrink-0" />
-            {listing.rating}
-            <span className="text-muted-foreground font-normal">({listing.reviews} reviews)</span>
+            {listing.rating || 0}
+            <span className="text-muted-foreground font-normal">
+              ({listing.reviews_count || 0} reviews)
+            </span>
           </span>
 
-          <span className="inline-flex items-center gap-1 text-muted-foreground font-medium">
-            <Calendar className="size-3.5 text-muted-foreground/70 shrink-0" />
-            Est. {listing.established || "2018"}
-          </span>
+          {listing.established && (
+            <span className="inline-flex items-center gap-1 text-muted-foreground font-medium">
+              <Calendar className="size-3.5 text-muted-foreground/70 shrink-0" />
+              Est. {listing.established}
+            </span>
+          )}
 
           <span className="inline-flex items-center gap-1 text-muted-foreground font-medium">
             <Clock className="size-3.5 text-muted-foreground/70 shrink-0" />
-            <span className="truncate">{listing.is24x7 ? "Open 24x7" : `${listing.openTime || "09:00 AM"} - ${listing.closeTime || "09:00 PM"}`}</span>
+            <span className="truncate">
+              {listing.is_24x7
+                ? "Open 24x7"
+                : listing.open_time && listing.close_time
+                ? `${listing.open_time} - ${listing.close_time}`
+                : "Standard Hours"}
+            </span>
           </span>
         </div>
       </div>
 
       {/* Rejection Notice Banner (If Rejected) */}
-      {listing.status === "Rejected" && listing.rejectionReason && (
+      {isRejected && listing.rejection_reason && (
         <div className="rounded-2xl border border-destructive/25 bg-destructive/10 p-4 sm:p-5 text-xs flex items-start gap-3.5 shadow-2xs">
           <XCircle className="size-5 text-destructive shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <h4 className="font-bold text-destructive text-sm">Listing Rejected by Admin</h4>
+            <h4 className="font-bold text-destructive text-sm">
+              Listing Rejected by Admin
+            </h4>
             <p className="text-foreground/90 leading-relaxed font-medium">
-              <span className="font-semibold text-muted-foreground">Reason: </span>
-              {listing.rejectionReason}
+              <span className="font-semibold text-muted-foreground">
+                Reason:{" "}
+              </span>
+              {listing.rejection_reason}
             </p>
           </div>
         </div>
@@ -194,7 +332,7 @@ const ListingDetails = () => {
                 Listing Owner
               </span>
               <Link
-                to={`/users/${listing.ownerId}`}
+                to={`/users/${listing.user_id}`}
                 className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
               >
                 Profile <ExternalLink className="size-3" />
@@ -203,13 +341,17 @@ const ListingDetails = () => {
 
             <div className="p-4 sm:p-5 space-y-4">
               <div className="flex items-center gap-3.5">
-                <UserAvatar name={listing.ownerName} className="size-11 shadow-xs shrink-0" />
+                <UserAvatar
+                  name={ownerName}
+                  src={listing.user?.avatar_url}
+                  className="size-14 shadow-xs shrink-0"
+                />
                 <div className="min-w-0 flex-1">
                   <h4 className="text-sm font-bold text-foreground truncate">
-                    {listing.ownerName}
+                    {ownerName}
                   </h4>
                   <p className="text-xs text-muted-foreground font-medium truncate">
-                    {listing.ownerEmail}
+                    {ownerEmail}
                   </p>
                 </div>
               </div>
@@ -220,31 +362,33 @@ const ListingDetails = () => {
                     <Mail className="size-3.5 text-muted-foreground/70" /> Email
                   </span>
                   <a
-                    href={`mailto:${listing.ownerEmail}`}
+                    href={`mailto:${ownerEmail}`}
                     className="font-semibold text-foreground hover:text-primary transition-colors truncate text-right flex-1 min-w-0"
                   >
-                    {listing.ownerEmail}
+                    {ownerEmail}
                   </a>
                 </div>
 
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
-                    <Phone className="size-3.5 text-muted-foreground/70" /> Phone
-                  </span>
-                  <a
-                    href={`tel:${listing.ownerPhone}`}
-                    className="font-semibold text-foreground hover:text-primary transition-colors truncate text-right flex-1 min-w-0"
-                  >
-                    {listing.ownerPhone}
-                  </a>
-                </div>
+                {ownerPhone && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
+                      <Phone className="size-3.5 text-muted-foreground/70" /> Phone
+                    </span>
+                    <a
+                      href={`tel:${ownerPhone}`}
+                      className="font-semibold text-foreground hover:text-primary transition-colors truncate text-right flex-1 min-w-0"
+                    >
+                      {ownerPhone}
+                    </a>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground flex items-center gap-1.5 shrink-0">
                     <Calendar className="size-3.5 text-muted-foreground/70" /> Submitted
                   </span>
                   <span className="font-medium text-foreground shrink-0">
-                    {listing.createdAt}
+                    {formatDate(listing.created_at)}
                   </span>
                 </div>
               </div>
@@ -263,7 +407,7 @@ const ListingDetails = () => {
                   <Eye className="size-3" /> Total Views
                 </span>
                 <span className="font-bold text-foreground text-sm block">
-                  {listing.views ? listing.views.toLocaleString() : "2,450"}
+                  {(listing.views || 0).toLocaleString()}
                 </span>
               </div>
 
@@ -271,17 +415,30 @@ const ListingDetails = () => {
                 <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
                   <Crown className="size-3 text-amber-500" /> Plan Type
                 </span>
-                <span className="font-bold text-foreground text-sm block">
-                  {listing.plan || "Featured"}
-                </span>
+                <div className="pt-0.5">
+                  {getPlanBadge(
+                  listing.plan_tier,
+                  listing.plan?.name,
+                  listing.plan_expires_at
+                )}
+                </div>
               </div>
             </div>
 
             {/* Visibility Switch status */}
             <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted/10 text-xs">
-              <span className="font-semibold text-foreground">Directory Visibility</span>
-              <Badge variant={listing.isActive !== false ? "success" : "secondary"} className="text-[11px]">
-                {listing.isActive !== false ? "Active" : "Inactive"}
+              <span className="font-semibold text-foreground">
+                Directory Visibility
+              </span>
+              <Badge
+                variant={
+                  listing.status === ListingStatus.ACTIVE
+                    ? "success"
+                    : "danger"
+                }
+                className="text-[11px]"
+              >
+                {listing.status === ListingStatus.ACTIVE ? "Active" : "Inactive"}
               </Badge>
             </div>
           </div>
@@ -349,7 +506,9 @@ const ListingDetails = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
                       {/* Business Name */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
-                        <span className="text-muted-foreground block text-[11px]">Business Legal Name</span>
+                        <span className="text-muted-foreground block text-[11px]">
+                          Business Legal Name
+                        </span>
                         <span className="font-bold text-foreground text-sm block break-words">
                           {listing.name}
                         </span>
@@ -357,7 +516,9 @@ const ListingDetails = () => {
 
                       {/* Slug with Copy */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
-                        <span className="text-muted-foreground block text-[11px]">Slug (URL Identifier)</span>
+                        <span className="text-muted-foreground block text-[11px]">
+                          Slug (URL Identifier)
+                        </span>
                         <div className="flex items-center justify-between gap-2 mt-0.5">
                           <code className="font-mono text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded truncate flex-1 min-w-0">
                             /{listing.slug || listing.id.toLowerCase()}
@@ -375,19 +536,23 @@ const ListingDetails = () => {
 
                       {/* Category */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
-                        <span className="text-muted-foreground block text-[11px]">Category</span>
+                        <span className="text-muted-foreground block text-[11px]">
+                          Category
+                        </span>
                         <div className="flex items-center gap-2 mt-0.5">
                           <span className="font-bold text-foreground text-sm">
-                            {listing.category}
+                            {categoryName}
                           </span>
                         </div>
                       </div>
 
                       {/* Established Year */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
-                        <span className="text-muted-foreground block text-[11px]">Year Established</span>
+                        <span className="text-muted-foreground block text-[11px]">
+                          Year Established
+                        </span>
                         <span className="font-bold text-foreground text-sm block">
-                          {listing.established || "2018"}
+                          {listing.established || "-"}
                         </span>
                       </div>
 
@@ -397,7 +562,7 @@ const ListingDetails = () => {
                           <Users className="size-3 text-muted-foreground/70" /> No. of Employees
                         </span>
                         <span className="font-bold text-foreground text-sm block">
-                          {listing.employees || "21-50 Employees"}
+                          {listing.employees || "-"}
                         </span>
                       </div>
 
@@ -408,32 +573,36 @@ const ListingDetails = () => {
                         </span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold text-foreground text-sm truncate flex-1 min-w-0">
-                            {listing.gstin || "27AAACG1234F1Z8"}
+                            {listing.gstin || "-"}
                           </span>
-                          <Badge variant="success" className="text-[10px] py-0 px-1.5 shrink-0">
-                            Valid Format
-                          </Badge>
+                          {listing.gstin && (
+                            <Badge variant="success" className="text-[10px] py-0 px-1.5 shrink-0">
+                              Provided
+                            </Badge>
+                          )}
                         </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Keywords / Tags */}
-                  <div className="space-y-2.5">
-                    <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <Tag className="size-3.5 text-primary" /> Keywords / Tags ({listingTags.length})
-                    </h4>
-                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                      {listingTags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/20"
-                        >
-                          #{tag}
-                        </span>
-                      ))}
+                  {listingTags.length > 0 && (
+                    <div className="space-y-2.5">
+                      <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                        <Tag className="size-3.5 text-primary" /> Keywords / Tags ({listingTags.length})
+                      </h4>
+                      <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                        {listingTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/20"
+                          >
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Short Description Callout */}
                   <div className="space-y-1.5">
@@ -441,7 +610,7 @@ const ListingDetails = () => {
                       Short Description (1-Line Summary)
                     </h4>
                     <p className="text-sm font-medium text-foreground p-3.5 rounded-xl border border-border bg-muted/15 leading-relaxed break-words">
-                      {listing.shortDescription || "No short description provided."}
+                      {listing.short_description || "No short description provided."}
                     </p>
                   </div>
 
@@ -451,7 +620,7 @@ const ListingDetails = () => {
                       Full Business Description
                     </h4>
                     <p className="text-sm text-foreground leading-relaxed p-4 rounded-xl border border-border bg-card whitespace-pre-line break-words">
-                      {listing.fullDescription || "No full description provided."}
+                      {listing.full_description || "No full description provided."}
                     </p>
                   </div>
                 </TabsContent>
@@ -473,12 +642,12 @@ const ListingDetails = () => {
                           rel="noreferrer"
                           className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
                         >
-                          <Navigation className="size-3" /> Verify Coordinates on Google Maps
+                          <Navigation className="size-3" /> View Coordinates on Google Maps
                         </a>
                       ) : (
                         <a
                           href={`https://maps.google.com/?q=${encodeURIComponent(
-                            `${listing.name}, ${listing.address}, ${listing.city}`
+                            `${listing.name}, ${listing.address}, ${listing.city?.name || ""}`
                           )}`}
                           target="_blank"
                           rel="noreferrer"
@@ -491,31 +660,50 @@ const ListingDetails = () => {
 
                     <div className="p-4 rounded-xl border border-border bg-muted/10 space-y-3 text-xs">
                       <div>
-                        <span className="text-muted-foreground block text-[11px] mb-0.5">Full Street Address:</span>
+                        <span className="text-muted-foreground block text-[11px] mb-0.5">
+                          Full Street Address:
+                        </span>
                         <p className="text-sm font-semibold text-foreground break-words">
-                          {listing.address}
+                          {listing.address || "No address provided"}
                         </p>
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2.5 border-t border-border/60">
                         <div>
-                          <span className="text-muted-foreground block text-[11px]">State</span>
-                          <span className="font-bold text-foreground text-sm block truncate">{listing.state}</span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-[11px]">City</span>
-                          <span className="font-bold text-foreground text-sm block truncate">{listing.city}</span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-[11px]">Pincode</span>
-                          <span className="font-bold font-mono text-foreground text-sm block truncate">
-                            {listing.pincode || "400001"}
+                          <span className="text-muted-foreground block text-[11px]">
+                            State
+                          </span>
+                          <span className="font-bold text-foreground text-sm block truncate">
+                            {listing.state?.name || "-"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground block text-[11px]">GPS Coordinates</span>
-                          <span className="font-bold font-mono text-foreground text-xs block truncate" title={`${listing.latitude || "18.9217"}, ${listing.longitude || "72.8332"}`}>
-                            {listing.latitude || "18.9217"}, {listing.longitude || "72.8332"}
+                          <span className="text-muted-foreground block text-[11px]">
+                            City
+                          </span>
+                          <span className="font-bold text-foreground text-sm block truncate">
+                            {listing.city?.name || "-"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground block text-[11px]">
+                            Pincode
+                          </span>
+                          <span className="font-bold font-mono text-foreground text-sm block truncate">
+                            {listing.pincode || "-"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground block text-[11px]">
+                            GPS Coordinates
+                          </span>
+                          <span
+                            className="font-bold font-mono text-foreground text-xs block truncate"
+                            title={`${listing.latitude ?? "-"}, ${listing.longitude ?? "-"}`}
+                          >
+                            {listing.latitude && listing.longitude
+                              ? `${listing.latitude}, ${listing.longitude}`
+                              : "Not provided"}
                           </span>
                         </div>
                       </div>
@@ -537,7 +725,7 @@ const ListingDetails = () => {
                           href={`tel:${listing.phone}`}
                           className="font-bold text-sm text-foreground hover:text-primary transition-colors block truncate"
                         >
-                          {listing.phone}
+                          {listing.phone || "Not Provided"}
                         </a>
                       </div>
 
@@ -546,7 +734,7 @@ const ListingDetails = () => {
                           <Phone className="size-3.5 text-muted-foreground/70" /> Secondary Phone
                         </span>
                         <span className="font-bold text-sm text-foreground block truncate">
-                          {listing.secondaryPhone || "Not Provided"}
+                          {listing.secondary_phone || "Not Provided"}
                         </span>
                       </div>
 
@@ -558,7 +746,7 @@ const ListingDetails = () => {
                           href={`mailto:${listing.email}`}
                           className="font-bold text-sm text-foreground hover:text-primary transition-colors block truncate"
                         >
-                          {listing.email}
+                          {listing.email || "Not Provided"}
                         </a>
                       </div>
 
@@ -577,7 +765,9 @@ const ListingDetails = () => {
                             <ExternalLink className="size-3 shrink-0" />
                           </a>
                         ) : (
-                          <span className="text-muted-foreground text-sm block">Not Provided</span>
+                          <span className="text-muted-foreground text-sm block">
+                            Not Provided
+                          </span>
                         )}
                       </div>
                     </div>
@@ -589,17 +779,26 @@ const ListingDetails = () => {
                       <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                         <Clock className="size-3.5 text-primary" /> Business Operating Schedule
                       </h4>
-                      <Badge variant={listing.is24x7 ? "success" : "outline"} className="text-xs font-semibold px-2.5 py-0.5 w-fit">
-                        {listing.is24x7 ? "Open 24x7" : `Daily: ${listing.openTime || "09:00 AM"} - ${listing.closeTime || "09:00 PM"}`}
+                      <Badge
+                        variant={listing.is_24x7 ? "success" : "outline"}
+                        className="text-xs font-semibold px-2.5 py-0.5 w-fit"
+                      >
+                        {listing.is_24x7
+                          ? "Open 24x7"
+                          : listing.open_time && listing.close_time
+                          ? `Daily: ${listing.open_time} - ${listing.close_time}`
+                          : "Standard Hours"}
                       </Badge>
                     </div>
 
                     {/* Weekly Off Days if any */}
-                    {listing.closedDays && listing.closedDays.length > 0 && (
+                    {listing.closed_days && listing.closed_days.length > 0 && (
                       <div className="p-3 rounded-xl border border-amber-500/20 bg-amber-500/10 text-xs flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-amber-800 dark:text-amber-400 shrink-0">Weekly Off:</span>
+                        <span className="font-bold text-amber-800 dark:text-amber-400 shrink-0">
+                          Weekly Off:
+                        </span>
                         <div className="flex flex-wrap gap-1.5">
-                          {listing.closedDays.map((day) => (
+                          {listing.closed_days.map((day) => (
                             <Badge key={day} variant="danger" className="text-[10px] px-2 py-0">
                               {day}
                             </Badge>
@@ -611,7 +810,9 @@ const ListingDetails = () => {
                     {/* Day Schedule Table */}
                     <div className="divide-y divide-border border border-border rounded-xl overflow-hidden bg-card">
                       {DAYS_OF_WEEK.map((day) => {
-                        const isClosed = !listing.is24x7 && (listing.closedDays || []).includes(day)
+                        const isClosed =
+                          !listing.is_24x7 &&
+                          (listing.closed_days || []).includes(day)
                         return (
                           <div
                             key={day}
@@ -621,14 +822,19 @@ const ListingDetails = () => {
                               {day}
                             </span>
                             {isClosed ? (
-                              <Badge variant="danger" className="text-[10px] rounded-full shrink-0">
+                              <Badge
+                                variant="danger"
+                                className="text-[10px] rounded-full shrink-0"
+                              >
                                 Closed
                               </Badge>
                             ) : (
                               <span className="font-semibold text-muted-foreground font-mono text-xs truncate text-right">
-                                {listing.is24x7
+                                {listing.is_24x7
                                   ? "Open 24x7"
-                                  : `${listing.openTime || "09:00 AM"} - ${listing.closeTime || "09:00 PM"}`}
+                                  : listing.open_time && listing.close_time
+                                  ? `${listing.open_time} - ${listing.close_time}`
+                                  : "Open"}
                               </span>
                             )}
                           </div>
@@ -648,7 +854,7 @@ const ListingDetails = () => {
                       <ImageIcon className="size-3.5 text-primary" /> Primary Cover Image
                     </h4>
                     {listing.logo ? (
-                      <div className="relative rounded-xl sm:rounded-2xl overflow-hidden border border-border h-44 sm:h-56 bg-muted/20">
+                      <div className="relative rounded-xl sm:rounded-2xl overflow-hidden border border-border h-80 sm:h-120 bg-muted/20">
                         <img
                           src={listing.logo}
                           alt={listing.name}
@@ -662,7 +868,7 @@ const ListingDetails = () => {
                     )}
                   </div>
 
-                  {/* Photo Gallery (Max 5 Images) */}
+                  {/* Photo Gallery */}
                   <div className="space-y-2.5">
                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                       <ImageIcon className="size-3.5 text-primary" /> Photo Gallery ({galleryPhotos.length} Photos)
@@ -672,7 +878,7 @@ const ListingDetails = () => {
                         {galleryPhotos.map((url, idx) => (
                           <div
                             key={idx}
-                            className="aspect-video rounded-xl overflow-hidden border border-border bg-muted/20 relative group shadow-2xs"
+                            className="aspect-square rounded-xl overflow-hidden border border-border bg-muted/20 relative group shadow-2xs"
                           >
                             <img
                               src={url}
@@ -711,21 +917,25 @@ const ListingDetails = () => {
                         <div className="flex items-center gap-2.5 min-w-0">
                           <MessageCircle className="size-4 text-emerald-600 shrink-0" />
                           <div className="min-w-0">
-                            <span className="text-[11px] text-muted-foreground block">WhatsApp</span>
+                            <span className="text-[11px] text-muted-foreground block">
+                              WhatsApp
+                            </span>
                             <span className="font-bold text-foreground text-xs truncate block">
-                              {listing.whatsapp || listing.phone}
+                              {listing.whatsapp || listing.phone || "Not Linked"}
                             </span>
                           </div>
                         </div>
-                        <a
-                          href={`https://wa.me/${(listing.whatsapp || listing.phone).replace(/[^0-9]/g, "")}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-muted-foreground hover:text-primary transition-colors p-1.5 rounded-md hover:bg-muted/50 shrink-0"
-                          title="View on WhatsApp"
-                        >
-                          <Eye className="size-4" />
-                        </a>
+                        {(listing.whatsapp || listing.phone) && (
+                          <a
+                            href={`https://wa.me/${(listing.whatsapp || listing.phone).replace(/[^0-9]/g, "")}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-muted-foreground hover:text-primary transition-colors p-1.5 rounded-md hover:bg-muted/50 shrink-0"
+                            title="View on WhatsApp"
+                          >
+                            <Eye className="size-4" />
+                          </a>
+                        )}
                       </div>
 
                       {/* Facebook */}
@@ -733,7 +943,9 @@ const ListingDetails = () => {
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Globe className="size-4 text-blue-600 shrink-0" />
                           <div className="min-w-0">
-                            <span className="text-[11px] text-muted-foreground block">Facebook</span>
+                            <span className="text-[11px] text-muted-foreground block">
+                              Facebook
+                            </span>
                             <span className="font-bold text-foreground text-xs truncate block">
                               {listing.facebook || "Not Linked"}
                             </span>
@@ -757,7 +969,9 @@ const ListingDetails = () => {
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Globe className="size-4 text-pink-600 shrink-0" />
                           <div className="min-w-0">
-                            <span className="text-[11px] text-muted-foreground block">Instagram</span>
+                            <span className="text-[11px] text-muted-foreground block">
+                              Instagram
+                            </span>
                             <span className="font-bold text-foreground text-xs truncate block">
                               {listing.instagram || "Not Linked"}
                             </span>
@@ -781,7 +995,9 @@ const ListingDetails = () => {
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Globe className="size-4 text-slate-800 dark:text-slate-200 shrink-0" />
                           <div className="min-w-0">
-                            <span className="text-[11px] text-muted-foreground block">Twitter / X</span>
+                            <span className="text-[11px] text-muted-foreground block">
+                              Twitter / X
+                            </span>
                             <span className="font-bold text-foreground text-xs truncate block">
                               {listing.twitter || "Not Linked"}
                             </span>
@@ -805,7 +1021,9 @@ const ListingDetails = () => {
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Globe className="size-4 text-sky-700 shrink-0" />
                           <div className="min-w-0">
-                            <span className="text-[11px] text-muted-foreground block">LinkedIn</span>
+                            <span className="text-[11px] text-muted-foreground block">
+                              LinkedIn
+                            </span>
                             <span className="font-bold text-foreground text-xs truncate block">
                               {listing.linkedin || "Not Linked"}
                             </span>
@@ -829,7 +1047,9 @@ const ListingDetails = () => {
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Globe className="size-4 text-rose-600 shrink-0" />
                           <div className="min-w-0">
-                            <span className="text-[11px] text-muted-foreground block">YouTube</span>
+                            <span className="text-[11px] text-muted-foreground block">
+                              YouTube
+                            </span>
                             <span className="font-bold text-foreground text-xs truncate block">
                               {listing.youtube || "Not Linked"}
                             </span>
@@ -862,13 +1082,13 @@ const ListingDetails = () => {
                     </h4>
                     <div className="p-3.5 sm:p-4 rounded-xl border border-border bg-card space-y-1 shadow-2xs font-sans overflow-hidden">
                       <div className="text-xs text-emerald-700 dark:text-emerald-400 font-mono truncate block">
-                        https://indianlistingbucket.com/listings/{listing.slug || listing.id.toLowerCase()}
+                        https://listing-website-kohl.vercel.app/listings/{listing.slug || listing.id.toLowerCase()}
                       </div>
                       <div className="text-sm sm:text-base font-semibold text-blue-600 hover:underline cursor-pointer truncate block">
-                        {listing.metaTitle || `${listing.name} | Verified Directory`}
+                        {listing.meta_title}
                       </div>
                       <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed break-words">
-                        {listing.metaDescription || listing.shortDescription || listing.fullDescription}
+                        {listing.meta_description}
                       </p>
                     </div>
                   </div>
@@ -883,40 +1103,52 @@ const ListingDetails = () => {
                       {/* Meta Title */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-muted-foreground font-semibold">Meta Title</span>
+                          <span className="text-muted-foreground font-semibold">
+                            Meta Title
+                          </span>
                           <span className="text-[11px] text-muted-foreground font-mono shrink-0">
-                            {(listing.metaTitle || listing.name).length}/60 chars
+                            {(listing.meta_title?.length || 0)}/60 chars
                           </span>
                         </div>
                         <p className="text-sm font-semibold text-foreground break-words">
-                          {listing.metaTitle || `${listing.name} | Verified Business`}
+                          {listing.meta_title || "No meta title provided."}
                         </p>
                       </div>
 
                       {/* Meta Description */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-muted-foreground font-semibold">Meta Description</span>
+                          <span className="text-muted-foreground font-semibold">
+                            Meta Description
+                          </span>
                           <span className="text-[11px] text-muted-foreground font-mono shrink-0">
-                            {(listing.metaDescription || listing.shortDescription || "").length}/160 chars
+                            {(listing.meta_description?.length || 0)}/160 chars
                           </span>
                         </div>
                         <p className="text-sm font-medium text-foreground leading-relaxed break-words">
-                          {listing.metaDescription || listing.shortDescription || "No meta description provided."}
+                          {listing.meta_description ||
+                            "No meta description provided."}
                         </p>
                       </div>
 
                       {/* Meta Keywords */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
-                        <span className="text-muted-foreground font-semibold block">Meta Keywords</span>
+                        <span className="text-muted-foreground font-semibold block">
+                          Meta Keywords
+                        </span>
                         <div className="flex flex-wrap gap-1.5 pt-1">
-                          {(listing.metaKeywords || listingTags.join(", "))
-                            .split(",")
-                            .map((kw, i) => (
-                              <Badge key={i} variant="secondary" className="text-[11px] font-medium">
-                                {kw.trim()}
-                              </Badge>
-                            ))}
+                          {listing.meta_keywords ? (
+                            listing.meta_keywords
+                              .split(",")
+                              .filter(Boolean)
+                              .map((kw, i) => (
+                                <Badge key={i} variant="secondary" className="text-[11px] font-medium">
+                                  {kw.trim()}
+                                </Badge>
+                              ))
+                          ) : (
+                            <span className="text-muted-foreground italic">No keywords added</span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -933,22 +1165,91 @@ const ListingDetails = () => {
                       <div className="flex items-center gap-2 flex-wrap">
                         <Crown className="size-5 text-amber-500 shrink-0" />
                         <h4 className="text-base font-bold text-foreground">
-                          {listing.plan || "Featured Business Package"}
+                          {planName}
                         </h4>
                         <Badge variant="info" className="text-[10px] font-bold">
-                          ACTIVE PLAN
+                          CURRENT PLAN
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        Includes premium directory listing, search boost, verified badge, and catalog management.
+                        {listing.plan?.description}
                       </p>
                     </div>
 
                     <div className="text-left sm:text-right shrink-0">
-                      <span className="text-xs text-muted-foreground block">Plan Tier</span>
-                      <span className="text-lg font-extrabold text-primary">
-                        {listing.plan || "Free"}
+                      <span className="text-xs text-muted-foreground block">
+                        Plan Tier
                       </span>
+                      <span className="text-lg font-extrabold text-primary capitalize">
+                        {listing.plan_tier}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Plan Validity & Expiry Timeline */}
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                      Subscription Period & Expiry
+                    </h4>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      {/* Started Date */}
+                      <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
+                        <span className="text-muted-foreground block text-[11px] flex items-center gap-1">
+                          <Calendar className="size-3" /> Plan Activated On
+                        </span>
+                        <span className="font-bold text-foreground text-sm block">
+                          {listing.plan_started_at
+                            ? formatDate(listing.plan_started_at, {
+                                showTime: false,
+                              })
+                            : "Account Creation"}
+                        </span>
+                      </div>
+
+                      {/* Expiry Date */}
+                      <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
+                        <span className="text-muted-foreground block text-[11px] flex items-center gap-1">
+                          <Clock className="size-3" /> Expiration Date
+                        </span>
+                        <span
+                          className={`font-bold text-sm block ${
+                            isPlanExpired(listing.plan_expires_at)
+                              ? "text-destructive"
+                              : "text-foreground"
+                          }`}
+                        >
+                          {listing.plan_expires_at
+                            ? formatDate(listing.plan_expires_at, {
+                                showTime: false,
+                              })
+                            : "Lifetime (No Expiry)"}
+                        </span>
+                      </div>
+
+                      {/* Plan Validity Status */}
+                      <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
+                        <span className="text-muted-foreground block text-[11px]">
+                          Subscription Status
+                        </span>
+                        <div>
+                          {isPlanExpired(listing.plan_expires_at) ? (
+                            <Badge
+                              variant="danger"
+                              className="font-semibold"
+                            >
+                              Expired
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="success"
+                              className="font-semibold"
+                            >
+                              Active
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -964,7 +1265,11 @@ const ListingDetails = () => {
                     </div>
 
                     <Link to="/services-products" className="w-full sm:w-auto">
-                      <Button variant="outline" size="sm" className="w-full sm:w-auto font-semibold text-xs cursor-pointer gap-1 justify-center">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full sm:w-auto font-semibold text-xs cursor-pointer gap-1 justify-center"
+                      >
                         Go to Services & Products <ExternalLink className="size-3" />
                       </Button>
                     </Link>

@@ -1,23 +1,30 @@
-import { Link } from "react-router-dom"
+import { Loader } from "@/components/common"
+import { Badge } from "@/components/ui/badge"
+import { ListingApprovalStatus, ListingPlanTier } from "@/enums"
+import { isPlanExpired } from "@/lib/utils"
+import type { ListingWithRelations } from "@/types"
 import {
   Building2,
-  ExternalLink,
-  Star,
   CheckCircle2,
   Clock,
-  XCircle,
-  MapPin,
-  Eye,
   Crown,
+  ExternalLink,
+  Eye,
+  MapPin,
+  Star,
+  XCircle,
 } from "lucide-react"
-import { mockListings, type UserListingRef } from "@/data/dummyData"
-import { Badge } from "@/components/ui/badge"
+import { Link } from "react-router-dom"
 
 interface UserRegisteredListingsProps {
-  listings: UserListingRef[]
+  listings: ListingWithRelations[]
+  isLoading?: boolean
 }
 
-const UserRegisteredListings = ({ listings }: UserRegisteredListingsProps) => {
+const UserRegisteredListings = ({
+  listings,
+  isLoading = false,
+}: UserRegisteredListingsProps) => {
   return (
     <div className="rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
       {/* Header */}
@@ -31,7 +38,10 @@ const UserRegisteredListings = ({ listings }: UserRegisteredListingsProps) => {
               <h3 className="text-base font-semibold text-foreground">
                 Registered Businesses
               </h3>
-              <Badge variant="secondary" className="rounded-full bg-primary/10 text-primary border-transparent font-semibold px-2">
+              <Badge
+                variant="secondary"
+                className="rounded-full bg-primary/10 text-primary border-transparent font-semibold px-2"
+              >
                 {listings.length}
               </Badge>
             </div>
@@ -52,7 +62,13 @@ const UserRegisteredListings = ({ listings }: UserRegisteredListingsProps) => {
       </div>
 
       {/* Content */}
-      {listings.length === 0 ? (
+      {isLoading ? (
+        <Loader
+          fullScreen={false}
+          text="Loading user's registered listings..."
+          className="py-12 bg-transparent"
+        />
+      ) : listings.length === 0 ? (
         <div className="p-12 text-center space-y-3">
           <div className="size-14 rounded-2xl bg-muted/60 flex items-center justify-center mx-auto text-muted-foreground border border-border">
             <Building2 className="size-7" />
@@ -69,22 +85,33 @@ const UserRegisteredListings = ({ listings }: UserRegisteredListingsProps) => {
       ) : (
         <div className="divide-y divide-border">
           {listings.map((item) => {
-            const full = mockListings.find((l) => l.id === item.id)
-            const name = item.name || full?.name || "Business Listing"
-            const category = item.category || full?.category || "Business"
-            const city = item.city || (full ? `${full.city}, ${full.state}` : "")
-            const rating = item.rating ?? full?.rating ?? 0
-            const reviews = item.reviews ?? full?.reviews ?? 0
-            const logo = item.logo || full?.logo
-            const plan = item.plan || full?.plan || "Free"
-            const rawStatus = (item.status === ("Verified" as any) ? "Approved" : item.status) || full?.status || "Approved"
-            const status = rawStatus as "Approved" | "Pending" | "Rejected"
-            const lat = item.latitude || full?.latitude
-            const lng = item.longitude || full?.longitude
+            const name = item.name
+            const category = item.category?.name || "Business"
+            const locationText = [item.city?.name, item.state?.name]
+              .filter(Boolean)
+              .join(", ")
+            const rating = item.rating || 0
+            const reviews = item.reviews_count || 0
+            const logo = item.logo
+            const planName = item.plan?.name || item.plan_tier || "Free"
+            const isExpired = isPlanExpired(item.plan_expires_at)
+            const status = item.approval_status
+
+            const lat = item.latitude
+            const lng = item.longitude
             const mapUrl =
               lat && lng
                 ? `https://www.google.com/maps?q=${lat},${lng}`
-                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + (city ? " " + city : ""))}`
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    name + (locationText ? " " + locationText : "")
+                  )}`
+
+            const isPro =
+              item.plan_tier === ListingPlanTier.FEATURED_PRO ||
+              planName.toLowerCase().includes("pro")
+            const isFeatured =
+              item.plan_tier === ListingPlanTier.FEATURED ||
+              planName.toLowerCase().includes("featured")
 
             return (
               <div
@@ -126,34 +153,44 @@ const UserRegisteredListings = ({ listings }: UserRegisteredListingsProps) => {
 
                     {/* Meta: Category, Plan, Reviews/Rating, City */}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <Badge variant="info" className="text-[11px] font-semibold py-0.5 px-2">
+                      <Badge
+                        variant="info"
+                        className="text-[11px] font-semibold py-0.5 px-2"
+                      >
                         {category}
                       </Badge>
 
-                      {plan === "Featured Pro" && (
+                      {isPro ? (
                         <Badge
                           variant="info"
-                          className="gap-1 text-[11px] font-semibold py-0.5 px-2 bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20 shadow-2xs"
+                          className="gap-1 text-[11px] font-semibold py-0.5 px-2 shadow-2xs"
                         >
-                          <Crown className="size-3 text-purple-600 dark:text-purple-400" />
-                          Featured Pro
+                          <Crown className="size-3 text-primary" />
+                          {planName}
                         </Badge>
-                      )}
-                      {plan === "Featured" && (
+                      ) : isFeatured ? (
                         <Badge
                           variant="warning"
                           className="gap-1 text-[11px] font-semibold py-0.5 px-2 shadow-2xs"
                         >
                           <Crown className="size-3 text-amber-600" />
-                          Featured
+                          {planName}
                         </Badge>
-                      )}
-                      {plan === "Free" && (
+                      ) : (
                         <Badge
                           variant="secondary"
                           className="text-[11px] font-medium py-0.5 px-2"
                         >
-                          Free
+                          {planName}
+                        </Badge>
+                      )}
+
+                      {isExpired && (
+                        <Badge
+                          variant="danger"
+                          className="text-[11px] font-bold px-1.5 py-0 rounded-full"
+                        >
+                          Expired
                         </Badge>
                       )}
 
@@ -167,12 +204,14 @@ const UserRegisteredListings = ({ listings }: UserRegisteredListingsProps) => {
                         </span>
                       </span>
 
-                      {city && (
+                      {locationText && (
                         <>
-                          <span className="text-muted-foreground/40 hidden sm:inline">•</span>
+                          <span className="text-muted-foreground/40 hidden sm:inline">
+                            •
+                          </span>
                           <span className="hidden sm:inline-flex items-center gap-1 text-muted-foreground/80">
                             <MapPin className="size-3 text-muted-foreground/60" />
-                            <span>{city}</span>
+                            <span>{locationText}</span>
                           </span>
                         </>
                       )}
@@ -183,20 +222,29 @@ const UserRegisteredListings = ({ listings }: UserRegisteredListingsProps) => {
                 {/* Right: Status Badge + Map Open Icon + Eye Details Icon */}
                 <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
                   {/* Status Badge */}
-                  {status === "Approved" && (
-                    <Badge variant="success" className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5">
+                  {status === ListingApprovalStatus.APPROVED && (
+                    <Badge
+                      variant="success"
+                      className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5"
+                    >
                       <CheckCircle2 className="size-3" />
                       Approved
                     </Badge>
                   )}
-                  {status === "Pending" && (
-                    <Badge variant="warning" className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5">
+                  {status === ListingApprovalStatus.PENDING && (
+                    <Badge
+                      variant="warning"
+                      className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5"
+                    >
                       <Clock className="size-3" />
                       Pending
                     </Badge>
                   )}
-                  {status === "Rejected" && (
-                    <Badge variant="danger" className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5">
+                  {status === ListingApprovalStatus.REJECTED && (
+                    <Badge
+                      variant="danger"
+                      className="rounded-full gap-1 text-xs font-semibold px-2.5 py-0.5"
+                    >
                       <XCircle className="size-3" />
                       Rejected
                     </Badge>

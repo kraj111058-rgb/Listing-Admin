@@ -6,5 +6,5 @@ export * from "./useBannerAdInquiries"
 export * from "./useSubscriptionPlans"
 export * from "./useLocations"
 export * from "./useCategories"
-
+export * from "./useListings"
 export * from "./useUsers"

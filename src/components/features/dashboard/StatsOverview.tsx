@@ -1,46 +1,52 @@
+import { useListingStats, useUserStats } from "@/hooks/queries"
 import {
   Building2,
-  Users,
-  MessageSquare,
   Clock,
+  MessageSquare,
+  Users,
   type LucideIcon,
 } from "lucide-react"
 
 interface StatItem {
   label: string
-  val: string
+  val: string | number
   icon: LucideIcon
   color: string
 }
 
-const stats: StatItem[] = [
-  {
-    label: "Total Listings",
-    val: "14,820",
-    icon: Building2,
-    color: "text-indigo-600 bg-indigo-500/10",
-  },
-  {
-    label: "Total Users",
-    val: "8,940",
-    icon: Users,
-    color: "text-blue-600 bg-blue-500/10",
-  },
-  {
-    label: "Total Inquiries",
-    val: "42,350",
-    icon: MessageSquare,
-    color: "text-emerald-600 bg-emerald-500/10",
-  },
-  {
-    label: "Pending Approvals",
-    val: "28",
-    icon: Clock,
-    color: "text-amber-600 bg-amber-500/10",
-  },
-]
-
 const StatsOverview = () => {
+  const { data: listingStats, isLoading: isListingsLoading } = useListingStats()
+  const { data: userStats, isLoading: isUsersLoading } = useUserStats()
+
+  const isLoading = isListingsLoading || isUsersLoading
+
+  const stats: StatItem[] = [
+    {
+      label: "Total Listings",
+      val: (listingStats?.totalListings ?? 0).toLocaleString(),
+      icon: Building2,
+      color: "text-indigo-600 bg-indigo-500/10",
+    },
+    {
+      label: "Total Users",
+      val: (userStats?.totalUsers ?? 0).toLocaleString(),
+      icon: Users,
+      color: "text-blue-600 bg-blue-500/10",
+    },
+    {
+      label: "Total Inquiries",
+      val: "0",
+      icon: MessageSquare,
+      color: "text-emerald-600 bg-emerald-500/10",
+    },
+    {
+      label: "Pending Approvals",
+      val: (listingStats?.pendingListings ?? 0).toLocaleString(),
+      icon: Clock,
+      color: "text-amber-600 bg-amber-500/10",
+    },
+  ]
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {stats.map((stat) => {
@@ -59,9 +65,13 @@ const StatsOverview = () => {
               </div>
             </div>
             <div className="mt-3">
-              <span className="text-2xl font-bold tracking-tight">
-                {stat.val}
-              </span>
+              {isLoading && stat.label !== "Total Inquiries" ? (
+                <div className="h-8 w-16 bg-muted/60 animate-pulse rounded-md" />
+              ) : (
+                <span className="text-2xl font-bold tracking-tight text-foreground">
+                  {stat.val}
+                </span>
+              )}
             </div>
           </div>
         )
@@ -70,4 +80,4 @@ const StatsOverview = () => {
   )
 }
 
-export default StatsOverview;
+export default StatsOverview

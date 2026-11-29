@@ -9,13 +9,14 @@ import {
   rejectListingSchema,
   type RejectListingFormValues,
 } from "@/schemas/listing.schema"
-import type { ListingItem } from "@/data/dummyData"
+import type { ListingWithRelations } from "@/types"
 
 interface RejectListingModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  listing: ListingItem | null
+  listing: ListingWithRelations | null
   onConfirm: (reason: string) => void
+  isLoading?: boolean
 }
 
 export const RejectListingModal = ({
@@ -23,6 +24,7 @@ export const RejectListingModal = ({
   onOpenChange,
   listing,
   onConfirm,
+  isLoading = false,
 }: RejectListingModalProps) => {
   const {
     control,
@@ -83,11 +85,11 @@ export const RejectListingModal = ({
             type="submit"
             variant="destructive"
             size="sm"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isLoading}
             className="font-semibold cursor-pointer gap-1.5 shadow-xs"
           >
             <ShieldAlert className="size-4.25" />
-            {isSubmitting ? "Rejecting..." : "Confirm Rejection"}
+            {isSubmitting || isLoading ? "Rejecting..." : "Confirm Rejection"}
           </Button>
         </div>
       }

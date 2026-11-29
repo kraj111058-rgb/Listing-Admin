@@ -7,7 +7,8 @@ const DATABASE = {
     SUBSCRIPTION_PLANS: "subscription_plans",
     STATES: "states",
     CITIES: "cities",
-    CATEGORIES: "categories"
+    CATEGORIES: "categories",
+    LISTINGS: "listings"
 }
 
 const STORAGE = {
