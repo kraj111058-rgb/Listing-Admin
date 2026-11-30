@@ -8,7 +8,8 @@ const DATABASE = {
     STATES: "states",
     CITIES: "cities",
     CATEGORIES: "categories",
-    LISTINGS: "listings"
+    LISTINGS: "listings",
+    LISTING_FAQS: "listing_faqs"
 }
 
 const STORAGE = {
@@ -18,7 +19,10 @@ const STORAGE = {
     FOLDERS: {
         BLOG_COVERS: "blogs/covers",
         BLOG_AUTHORS: "blogs/author-avatar",
-        CATEGORIES: "categories"
+        CATEGORIES: "categories",
+        USER_PROFILE: "user-profile",
+        LISTING_COVERS: "listings/covers",
+        LISTING_GALLERY: "listings/gallery",
     }
 }
 

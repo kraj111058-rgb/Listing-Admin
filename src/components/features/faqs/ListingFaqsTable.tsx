@@ -6,7 +6,16 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { PopoverClose } from "@/components/ui/popover"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import type { ListingFaqAdminItem } from "@/data/dummyData"
+import { ListingApprovalStatus, ListingStatus } from "@/enums"
+import { formatDate } from "@/lib/utils"
+import {
+  useApproveListingFaq,
+  useDeleteListingFaq,
+  useListingFaqs,
+  useListings,
+  useRejectListingFaq,
+} from "@/hooks/queries"
+import type { ListingFaqWithRelations } from "@/types"
 import {
   CheckCircle2,
   Clock,
@@ -15,145 +24,129 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
-  XCircle
+  XCircle,
 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
 import FaqDetailsModal from "./FaqDetailsModal"
 import RejectFaqModal from "./RejectFaqModal"
 
-interface ListingFaqsTableProps {
-  items: ListingFaqAdminItem[]
-  onItemsChange: (items: ListingFaqAdminItem[]) => void
-}
-
 const statusTabs = [
   { label: "All", value: "All" },
-  { label: "Approved", value: "Approved" },
-  { label: "Pending", value: "Pending" },
-  { label: "Rejected", value: "Rejected" },
+  { label: "Approved", value: ListingApprovalStatus.APPROVED },
+  { label: "Pending", value: ListingApprovalStatus.PENDING },
+  { label: "Rejected", value: ListingApprovalStatus.REJECTED },
 ]
 
-export const ListingFaqsTable = ({
-  items,
-  onItemsChange,
-}: ListingFaqsTableProps) => {
+export const ListingFaqsTable = () => {
+  const [page, setPage] = useState(1)
+  const pageLimit = 10
   const [searchQuery, setSearchQuery] = useState("")
-  const [selectedStatus, setSelectedStatus] = useState("All")
+  const debouncedSearch = useDeferredValue(searchQuery)
+
+  const [selectedStatus, setSelectedStatus] = useState<
+    ListingApprovalStatus | "All"
+  >("All")
   const [selectedListing, setSelectedListing] = useState("ALL")
 
-  // Modal states
-  const [viewDetailsFaq, setViewDetailsFaq] = useState<ListingFaqAdminItem | null>(null)
-  const [approveConfirmFaq, setApproveConfirmFaq] = useState<ListingFaqAdminItem | null>(null)
-  const [rejectModalFaq, setRejectModalFaq] = useState<ListingFaqAdminItem | null>(null)
-  const [deleteModalFaq, setDeleteModalFaq] = useState<ListingFaqAdminItem | null>(null)
+  // Modals state
+  const [viewDetailsFaq, setViewDetailsFaq] =
+    useState<ListingFaqWithRelations | null>(null)
+  const [approveConfirmFaq, setApproveConfirmFaq] =
+    useState<ListingFaqWithRelations | null>(null)
+  const [rejectModalFaq, setRejectModalFaq] =
+    useState<ListingFaqWithRelations | null>(null)
+  const [deleteModalFaq, setDeleteModalFaq] =
+    useState<ListingFaqWithRelations | null>(null)
 
-  // Listing filter options dynamically generated
+  // Real Queries
+  const { data: faqsData, isLoading } = useListingFaqs({
+    page,
+    pageLimit,
+    search: debouncedSearch,
+    approvalStatus:
+      selectedStatus !== "All"
+        ? (selectedStatus as ListingApprovalStatus)
+        : undefined,
+    listingId: selectedListing !== "ALL" ? selectedListing : undefined,
+  })
+
+    const listingFaqs = faqsData?.data || [];
+  const total = faqsData?.total || 0;
+
+  const { data: listingsData } = useListings({
+    page: 1,
+    pageLimit: 100,
+  })
+
+  // Real Mutations
+  const { mutate: approveFaq, isPending: isApproving } = useApproveListingFaq()
+  const { mutate: rejectFaq, isPending: isRejecting } = useRejectListingFaq()
+  const { mutate: deleteFaq, isPending: isDeleting } = useDeleteListingFaq()
+
+  // Dynamic listing filter options
   const listingOptions = useMemo(() => {
-    const unique = Array.from(new Set(items.map((i) => i.listingName))).sort()
+    const list = listingsData?.data || []
     return [
       { value: "ALL", label: "All Listings" },
-      ...unique.map((name) => ({ value: name, label: name })),
+      ...list.map((item) => ({
+        value: item.id,
+        label: item.name,
+      })),
     ]
-  }, [items])
+  }, [listingsData])
 
-  // Filter items based on search query, listing, and status
-  const filteredItems = useMemo(() => {
-    return items.filter((faq) => {
-      // Status filter
-      if (selectedStatus !== "All" && faq.status !== selectedStatus) {
-        return false
-      }
+  // Filter change handlers (resets page)
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query)
+    setPage(1)
+  }
 
-      // Listing filter
-      if (selectedListing !== "ALL" && faq.listingName !== selectedListing) {
-        return false
-      }
+  const handleStatusChange = (val: string) => {
+    setSelectedStatus(val as ListingApprovalStatus | "All")
+    setPage(1)
+  }
 
-      // Search query filter
-      const query = searchQuery.toLowerCase().trim()
-      if (!query) return true
+  const handleListingChange = (val: string) => {
+    setSelectedListing(val)
+    setPage(1)
+  }
 
-      return (
-        faq.question.toLowerCase().includes(query) ||
-        faq.answer.toLowerCase().includes(query) ||
-        faq.listingName.toLowerCase().includes(query) ||
-        faq.ownerName.toLowerCase().includes(query) ||
-        faq.ownerEmail.toLowerCase().includes(query) ||
-        (faq.listingCategory && faq.listingCategory.toLowerCase().includes(query)) ||
-        (faq.rejectionReason && faq.rejectionReason.toLowerCase().includes(query))
-      )
+  // Mutation Handlers
+  const handleConfirmApprove = () => {
+    if (!approveConfirmFaq) return
+    approveFaq(approveConfirmFaq.id, {
+      onSuccess: () => {
+        setApproveConfirmFaq(null)
+      },
     })
-  }, [items, searchQuery, selectedListing, selectedStatus])
+  }
 
-  // Handlers
-  const handleApprove = (faqId: string) => {
-    const updated = items.map((f) =>
-      f.id === faqId
-        ? {
-            ...f,
-            status: "Approved" as const,
-            approvedAt: "Today",
-            rejectionReason: undefined,
-            rejectedAt: undefined,
-          }
-        : f
+  const handleConfirmReject = (reason: string) => {
+    if (!rejectModalFaq) return
+    rejectFaq(
+      { id: rejectModalFaq.id, rejectionReason: reason },
+      {
+        onSuccess: () => {
+          setRejectModalFaq(null)
+        },
+      }
     )
-    onItemsChange(updated)
-    setApproveConfirmFaq(null)
-    if (viewDetailsFaq?.id === faqId) {
-      setViewDetailsFaq((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: "Approved",
-              approvedAt: "Today",
-              rejectionReason: undefined,
-              rejectedAt: undefined,
-            }
-          : null
-      )
-    }
   }
 
-  const handleReject = (faqId: string, reason: string) => {
-    const updated = items.map((f) =>
-      f.id === faqId
-        ? {
-            ...f,
-            status: "Rejected" as const,
-            rejectionReason: reason,
-            rejectedAt: "Today",
-            approvedAt: undefined,
-          }
-        : f
-    )
-    onItemsChange(updated)
-    setRejectModalFaq(null)
-    if (viewDetailsFaq?.id === faqId) {
-      setViewDetailsFaq((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: "Rejected",
-              rejectionReason: reason,
-              rejectedAt: "Today",
-              approvedAt: undefined,
-            }
-          : null
-      )
-    }
+  const handleConfirmDelete = () => {
+    if (!deleteModalFaq) return
+    deleteFaq(deleteModalFaq.id, {
+      onSuccess: () => {
+        setDeleteModalFaq(null)
+      },
+    })
   }
 
-  const handleDelete = (faqId: string) => {
-    const updated = items.filter((f) => f.id !== faqId)
-    onItemsChange(updated)
-    setDeleteModalFaq(null)
-    if (viewDetailsFaq?.id === faqId) {
-      setViewDetailsFaq(null)
-    }
-  }
+  const hasActiveFilter = Boolean(
+    debouncedSearch || selectedStatus !== "All" || selectedListing !== "ALL"
+  )
 
-  const columns = useMemo<ColumnDef<ListingFaqAdminItem>[]>(
+  const columns = useMemo<ColumnDef<ListingFaqWithRelations>[]>(
     () => [
       // 1. Question & Answer Column
       {
@@ -174,95 +167,99 @@ export const ListingFaqsTable = ({
         },
       },
 
-      // 2. Target Listing Column (matches Services & Products Target Listing format)
+      // 2. Target Listing Column
       {
         id: "targetListing",
         header: "Target Listing",
         cell: ({ row }) => {
           const item = row.original
+          const listingName = item.listing?.name || "Unknown Listing"
+          const categoryName = item.listing?.category?.name || "Category"
+          const cityName = item.listing?.city?.name || ""
+
           return (
             <div className="min-w-[170px] space-y-0.5">
               <span className="text-xs sm:text-sm font-semibold text-foreground truncate block">
-                {item.listingName}
+                {listingName}
               </span>
               <span className="text-xs text-muted-foreground truncate block">
-                {item.listingCategory} • {item.city}
+                {categoryName}
+                {cityName ? ` • ${cityName}` : ""}
               </span>
             </div>
           )
         },
       },
 
-      // 3. Status Column (matches Listings Management Status format)
+      // 3. Approval Status Column
       {
         id: "status",
         header: "Status",
         cell: ({ row }) => {
           const item = row.original
-          switch (item.status) {
-            case "Approved":
+          switch (item.approval_status) {
+            case ListingApprovalStatus.APPROVED:
               return (
                 <Badge variant="success" className="rounded-full gap-1">
                   <CheckCircle2 className="size-3" />
                   Approved
                 </Badge>
               )
-            case "Pending":
+            case ListingApprovalStatus.PENDING:
               return (
                 <Badge variant="warning" className="rounded-full gap-1">
                   <Clock className="size-3" />
                   Pending
                 </Badge>
               )
-            case "Rejected":
+            case ListingApprovalStatus.REJECTED:
               return (
                 <Badge variant="danger" className="rounded-full gap-1">
                   <XCircle className="size-3" />
                   Rejected
                 </Badge>
               )
+            default:
+              return null
           }
         },
       },
 
-      // 4. Owner Status Column (matches Listings Management Owner Status format)
+      // 4. Owner Status Column (matches Listings Table format)
       {
         id: "ownerStatus",
         header: "Owner Status",
         cell: ({ row }) => {
           const item = row.original
-          if (item.status === "Approved") {
-            const isActive = item.isActive !== false
-            return (
-              <Badge
-                variant={isActive ? "success" : "danger"}
-                className="rounded-full gap-1 text-xs font-semibold"
-              >
-                {isActive ? (
-                  <>
-                    <CheckCircle2 className="size-3" />
-                    <span>Active</span>
-                  </>
-                ) : (
-                  <>
-                    <XCircle className="size-3" />
-                    <span>Inactive</span>
-                  </>
-                )}
-              </Badge>
-            )
-          }
-          return <span className="text-foreground text-xs">N/A</span>
+          const isActive = item.status === ListingStatus.ACTIVE
+          return (
+            <Badge
+              variant={isActive ? "success" : "danger"}
+              className="rounded-full gap-1 text-xs font-semibold"
+            >
+              {isActive ? (
+                <>
+                  <CheckCircle2 className="size-3" />
+                  <span>Active</span>
+                </>
+              ) : (
+                <>
+                  <XCircle className="size-3" />
+                  <span>Inactive</span>
+                </>
+              )}
+            </Badge>
+          )
         },
       },
 
-      // 5. Created Date Column (shown before Actions, matching Listings Management)
+      // 5. Created Date Column (matches Listings Table)
       {
         id: "createdAt",
         header: "Created Date",
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {row.original.createdAt}
+            {formatDate(row.original.created_at)}
           </span>
         ),
       },
@@ -270,80 +267,73 @@ export const ListingFaqsTable = ({
       // 6. Actions Column
       {
         id: "actions",
-        header: "Actions",
+        header: () => <div className="text-right">Actions</div>,
         cell: ({ row }) => {
           const item = row.original
+
           return (
-            <div className="flex items-center justify-end">
+            <div className="flex justify-end">
               <PopoverMenu
-                align="end"
-                contentClass="w-48 p-1.5"
                 trigger={
                   <Button
-                    type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+                    className="size-8 rounded-lg hover:bg-muted/60 transition-colors cursor-pointer"
                   >
-                    <MoreVertical className="size-4" />
+                    <MoreVertical className="size-4 text-muted-foreground" />
+                    <span className="sr-only">Open menu</span>
                   </Button>
                 }
+                align="end"
+                contentClass="w-48 p-1.5"
               >
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-1">
+                  {/* View Details */}
                   <PopoverClose asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
+                    <button
                       onClick={() => setViewDetailsFaq(item)}
-                      className="w-full justify-start gap-2 h-8 px-2.5 text-xs font-semibold hover:bg-primary/10 hover:text-primary text-foreground cursor-pointer rounded-lg transition-colors group"
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 text-xs font-semibold rounded-md text-foreground hover:bg-muted/60 transition-colors cursor-pointer text-left w-full"
                     >
-                      <Eye className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                      <Eye className="size-4 text-primary" />
                       <span>View Details</span>
-                    </Button>
+                    </button>
                   </PopoverClose>
 
-                  {item.status !== "Approved" && (
+                  {/* Approve Action */}
+                  {item.approval_status !== ListingApprovalStatus.APPROVED && (
                     <PopoverClose asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
+                      <button
                         onClick={() => setApproveConfirmFaq(item)}
-                        className="w-full justify-start gap-2 h-8 px-2.5 text-xs font-semibold hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 text-foreground cursor-pointer rounded-lg transition-colors group"
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 text-xs font-semibold rounded-md text-emerald-600 hover:bg-emerald-500/10 transition-colors cursor-pointer text-left w-full"
                       >
-                        <ShieldCheck className="size-3.5 text-muted-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
+                        <ShieldCheck className="size-4" />
                         <span>Approve FAQ</span>
-                      </Button>
+                      </button>
                     </PopoverClose>
                   )}
 
-                  {item.status !== "Rejected" && (
+                  {/* Reject Action */}
+                  {item.approval_status !== ListingApprovalStatus.REJECTED && (
                     <PopoverClose asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
+                      <button
                         onClick={() => setRejectModalFaq(item)}
-                        className="w-full justify-start gap-2 h-8 px-2.5 text-xs font-semibold hover:bg-destructive/10 hover:text-destructive text-foreground cursor-pointer rounded-lg transition-colors group"
+                        className="flex items-center gap-2.5 px-2.5 py-1.5 text-xs font-semibold rounded-md text-amber-600 hover:bg-amber-500/10 transition-colors cursor-pointer text-left w-full"
                       >
-                        <ShieldAlert className="size-3.5 text-muted-foreground group-hover:text-destructive transition-colors" />
+                        <ShieldAlert className="size-4" />
                         <span>Reject FAQ</span>
-                      </Button>
+                      </button>
                     </PopoverClose>
                   )}
 
+                  {/* Delete Action */}
                   <PopoverClose asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
+                    <button
                       onClick={() => setDeleteModalFaq(item)}
-                      className="w-full justify-start gap-2 h-8 px-2.5 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive cursor-pointer rounded-lg transition-colors"
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 text-xs font-semibold rounded-md text-destructive hover:bg-destructive/10 transition-colors cursor-pointer text-left w-full"
                     >
-                      <Trash2 className="size-3.5" />
+                      <Trash2 className="size-4" />
                       <span>Delete FAQ</span>
-                    </Button>
+                    </button>
                   </PopoverClose>
                 </div>
               </PopoverMenu>
@@ -355,21 +345,28 @@ export const ListingFaqsTable = ({
     []
   )
 
+  const listingTitle = approveConfirmFaq?.listing?.name || "this listing"
+
   return (
     <>
       <DataTable
         columns={columns}
-        data={filteredItems}
+        data={listingFaqs}
+        total={total}
+        currentPage={page}
+        pageLimit={pageLimit}
+        onPageChange={setPage}
+        isLoading={isLoading}
         searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Search by question, answer, listing name, owner..."
+        onSearchChange={handleSearchChange}
+        searchPlaceholder="Search by question or answer..."
         toolbarActions={
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            {/* Filter by Business Listing */}
-            <div className="w-full sm:w-56">
+            {/* Listing Filter Dropdown */}
+            <div className="w-full sm:w-52">
               <SelectWithLabel
                 value={selectedListing}
-                onValueChange={setSelectedListing}
+                onValueChange={handleListingChange}
                 options={listingOptions}
                 placeholder="Filter by Listing"
                 containerClassName="m-0 p-0"
@@ -380,7 +377,7 @@ export const ListingFaqsTable = ({
             {/* Status Tabs */}
             <Tabs
               value={selectedStatus}
-              onValueChange={setSelectedStatus}
+              onValueChange={handleStatusChange}
               className="self-start sm:self-auto"
             >
               <TabsList className="h-9 p-1 bg-muted/40 border border-border rounded-lg gap-1">
@@ -397,26 +394,27 @@ export const ListingFaqsTable = ({
             </Tabs>
           </div>
         }
-        emptyMessage="No custom FAQs found matching your search or filters."
+        emptyMessage={
+          hasActiveFilter
+            ? "No custom FAQs found matching your search or filters."
+            : "No custom FAQs found."
+        }
       />
 
-      {/* View Details Modal (Uses Common Modal) */}
+      {/* View Details Modal */}
       <FaqDetailsModal
         open={Boolean(viewDetailsFaq)}
         onOpenChange={(open) => !open && setViewDetailsFaq(null)}
         faq={viewDetailsFaq}
       />
 
-      {/* Reject FAQ Modal with Required Reason Textarea */}
+      {/* Reject FAQ Modal */}
       <RejectFaqModal
         open={Boolean(rejectModalFaq)}
         onOpenChange={(open) => !open && setRejectModalFaq(null)}
         faq={rejectModalFaq}
-        onConfirm={(reason) => {
-          if (rejectModalFaq) {
-            handleReject(rejectModalFaq.id, reason)
-          }
-        }}
+        isLoading={isRejecting}
+        onConfirm={handleConfirmReject}
       />
 
       {/* Approve FAQ Confirmation AlertModal */}
@@ -424,14 +422,11 @@ export const ListingFaqsTable = ({
         open={Boolean(approveConfirmFaq)}
         onOpenChange={(open) => !open && setApproveConfirmFaq(null)}
         title="Approve Custom FAQ"
-        description={`Are you sure you want to approve this FAQ for "${approveConfirmFaq?.listingName}"? It will become publicly visible on the business listing page.`}
-        confirmLabel="Approve FAQ"
+        description={`Are you sure you want to approve this FAQ for "${listingTitle}"? It will become publicly visible on the business listing page.`}
+        confirmLabel={isApproving ? "Approving..." : "Approve FAQ"}
         confirmVariant="success"
-        onConfirm={() => {
-          if (approveConfirmFaq) {
-            handleApprove(approveConfirmFaq.id)
-          }
-        }}
+        isLoading={isApproving}
+        onConfirm={handleConfirmApprove}
       />
 
       {/* Delete FAQ Confirmation AlertModal */}
@@ -440,17 +435,13 @@ export const ListingFaqsTable = ({
         onOpenChange={(open) => !open && setDeleteModalFaq(null)}
         title="Delete Custom FAQ"
         description={`Are you sure you want to permanently delete this FAQ ("${deleteModalFaq?.question}")? This action cannot be undone.`}
-        confirmLabel="Delete FAQ"
+        confirmLabel={isDeleting ? "Deleting..." : "Delete FAQ"}
         confirmVariant="destructive"
-        onConfirm={() => {
-          if (deleteModalFaq) {
-            handleDelete(deleteModalFaq.id)
-          }
-        }}
+        isLoading={isDeleting}
+        onConfirm={handleConfirmDelete}
       />
     </>
   )
 }
 
 export default ListingFaqsTable
-

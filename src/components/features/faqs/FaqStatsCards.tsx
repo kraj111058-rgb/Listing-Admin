@@ -1,55 +1,48 @@
+import { useListingFaqStats } from "@/hooks/queries"
 import {
-  HelpCircle,
-  Clock,
   CheckCircle2,
-  XCircle,
+  Clock,
+  HelpCircle,
   type LucideIcon,
+  XCircle,
 } from "lucide-react"
-import { type ListingFaqAdminItem } from "@/data/dummyData"
-
-interface FaqStatsCardsProps {
-  faqs: ListingFaqAdminItem[]
-}
 
 interface StatItem {
   label: string
-  value: string | number
+  value: number
   subText: string
   icon: LucideIcon
   color: string
 }
 
-export const FaqStatsCards = ({ faqs }: FaqStatsCardsProps) => {
-  const total = faqs.length
-  const pendingCount = faqs.filter((i) => i.status === "Pending").length
-  const approvedCount = faqs.filter((i) => i.status === "Approved").length
-  const rejectedCount = faqs.filter((i) => i.status === "Rejected").length
+export const FaqStatsCards = () => {
+  const { data: statsData, isLoading } = useListingFaqStats()
 
   const stats: StatItem[] = [
     {
       label: "Total Custom FAQs",
-      value: total,
+      value: statsData?.totalFaqs ?? 0,
       subText: "Submitted across all listings",
       icon: HelpCircle,
       color: "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10",
     },
     {
       label: "Pending",
-      value: pendingCount,
-      subText: `${pendingCount} awaiting approval`,
+      value: statsData?.pendingFaqs ?? 0,
+      subText: "Awaiting admin review",
       icon: Clock,
       color: "text-amber-600 dark:text-amber-400 bg-amber-500/10",
     },
     {
       label: "Approved",
-      value: approvedCount,
+      value: statsData?.approvedFaqs ?? 0,
       subText: "Active on live listing pages",
       icon: CheckCircle2,
       color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10",
     },
     {
       label: "Rejected",
-      value: rejectedCount,
+      value: statsData?.rejectedFaqs ?? 0,
       subText: "Declined with feedback",
       icon: XCircle,
       color: "text-rose-600 dark:text-rose-400 bg-rose-500/10",
@@ -76,13 +69,15 @@ export const FaqStatsCards = ({ faqs }: FaqStatsCardsProps) => {
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-foreground">
-                {stat.value}
-              </span>
+              {isLoading ? (
+                <div className="h-8 w-14 bg-muted/60 animate-pulse rounded-md" />
+              ) : (
+                <span className="text-2xl font-bold text-foreground">
+                  {stat.value}
+                </span>
+              )}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {stat.subText}
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{stat.subText}</p>
           </div>
         )
       })}
@@ -91,4 +86,3 @@ export const FaqStatsCards = ({ faqs }: FaqStatsCardsProps) => {
 }
 
 export default FaqStatsCards
-

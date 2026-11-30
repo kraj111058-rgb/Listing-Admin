@@ -1,7 +1,7 @@
 import { Modal } from "@/components/common/modal"
 import { TextareaWithLabel } from "@/components/common/TextareaWithLabel"
 import { Button } from "@/components/ui/button"
-import type { ListingFaqAdminItem } from "@/data/dummyData"
+import type { ListingFaqWithRelations } from "@/types"
 import {
   rejectFaqSchema,
   type RejectFaqFormValues,
@@ -14,7 +14,8 @@ import { Controller, useForm } from "react-hook-form"
 interface RejectFaqModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  faq: ListingFaqAdminItem | null
+  faq: ListingFaqWithRelations | null
+  isLoading?: boolean
   onConfirm: (reason: string) => void
 }
 
@@ -22,13 +23,14 @@ export const RejectFaqModal = ({
   open,
   onOpenChange,
   faq,
+  isLoading = false,
   onConfirm,
 }: RejectFaqModalProps) => {
   const {
     control,
     handleSubmit,
     reset,
-    formState: { isSubmitting },
+    formState: { errors },
   } = useForm<RejectFaqFormValues>({
     resolver: zodResolver(rejectFaqSchema),
     defaultValues: {
@@ -44,8 +46,6 @@ export const RejectFaqModal = ({
 
   const onSubmit = (data: RejectFaqFormValues) => {
     onConfirm(data.rejectionReason)
-    reset()
-    onOpenChange(false)
   }
 
   const handleClose = () => {
@@ -53,17 +53,15 @@ export const RejectFaqModal = ({
     onOpenChange(false)
   }
 
+  const listingTitle = faq?.listing?.name || "this listing"
+
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
       onClose={handleClose}
       title="Reject Listing FAQ"
-      description={
-        faq?.listingName
-          ? `Please provide a reason for rejecting this FAQ for "${faq.listingName}".`
-          : "Please provide a reason for rejecting this FAQ."
-      }
+      description={`Please provide a reason for rejecting this FAQ for "${listingTitle}".`}
       headerIcon={<XCircle className="size-4.5 text-destructive" />}
       maxWidth="sm:max-w-xl"
       asForm
@@ -75,6 +73,7 @@ export const RejectFaqModal = ({
             variant="outline"
             size="sm"
             onClick={handleClose}
+            disabled={isLoading}
             className="cursor-pointer"
           >
             Cancel
@@ -83,34 +82,51 @@ export const RejectFaqModal = ({
             type="submit"
             variant="destructive"
             size="sm"
-            disabled={isSubmitting}
-            className="font-semibold cursor-pointer gap-1.5 shadow-xs"
+            disabled={isLoading}
+            className="cursor-pointer font-semibold shadow-xs"
           >
-            <ShieldAlert className="size-4.25" />
-            {isSubmitting ? "Rejecting..." : "Confirm Rejection"}
+            <ShieldAlert className="size-4 mr-1.5" />
+            {isLoading ? "Rejecting..." : "Confirm Rejection"}
           </Button>
         </div>
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-4 py-1">
+        {/* Short Question Preview */}
+        {faq && (
+          <div className="p-3.5 rounded-xl border border-border bg-muted/30 space-y-1">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block">
+              Question Under Review
+            </span>
+            <p className="text-xs sm:text-sm font-semibold text-foreground line-clamp-2">
+              "{faq.question}"
+            </p>
+          </div>
+        )}
+
         <Controller
           name="rejectionReason"
           control={control}
-          render={({ field, fieldState: { error } }) => (
+          render={({ field }) => (
             <TextareaWithLabel
-              id="rejectionReason"
               label="Rejection Reason"
-              placeholder="Explain clearly why this FAQ cannot be approved."
+              placeholder="e.g. Inappropriate content, misleading claim, or duplicates existing info..."
               rows={4}
-              {...field}
-              error={error?.message}
+              error={errors.rejectionReason?.message}
+              value={field.value}
+              onChange={field.onChange}
+              className="resize-none text-xs sm:text-sm"
+              required
             />
           )}
         />
+        <p className="text-[11px] text-muted-foreground">
+          This note will be visible to the business owner so they can revise and
+          resubmit.
+        </p>
       </div>
     </Modal>
   )
 }
 
 export default RejectFaqModal
-

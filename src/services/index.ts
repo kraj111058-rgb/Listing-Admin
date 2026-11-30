@@ -7,5 +7,5 @@ export * from "./subscription-plan.service"
 export * from "./location.service"
 export * from "./category.service"
 export * from "./listing.service"
-
+export * from "./faq.service"
 export * from "./user.service"

@@ -1,8 +1,10 @@
 import { Modal } from "@/components/common/modal"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { type ListingFaqAdminItem } from "@/data/dummyData"
+import { ListingApprovalStatus } from "@/enums"
+import type { ListingFaqWithRelations } from "@/types"
 import {
+  AlertCircle,
   CheckCircle2,
   Clock,
   HelpCircle,
@@ -10,13 +12,13 @@ import {
   MessageSquare,
   Store,
   User,
-  XCircle
+  XCircle,
 } from "lucide-react"
 
 interface FaqDetailsModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  faq: ListingFaqAdminItem | null
+  faq: ListingFaqWithRelations | null
 }
 
 export const FaqDetailsModal = ({
@@ -26,29 +28,44 @@ export const FaqDetailsModal = ({
 }: FaqDetailsModalProps) => {
   if (!faq) return null
 
+  const listingName = faq.listing?.name || "Business Listing"
+  const listingCategory = faq.listing?.category?.name || "Category"
+  const city = faq.listing?.city?.name || ""
+  const ownerName = faq.user?.name || faq.listing?.user?.name || "Owner"
+  const ownerEmail = faq.user?.email || faq.listing?.user?.email || ""
+  const formattedDate = faq.created_at
+    ? new Date(faq.created_at).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "Recently"
+
   const getStatusBadge = () => {
-    switch (faq.status) {
-      case "Approved":
+    switch (faq.approval_status) {
+      case ListingApprovalStatus.APPROVED:
         return (
           <Badge variant="success" className="gap-1 rounded-full px-2.5 py-0.5">
             <CheckCircle2 className="size-3" />
             Approved
           </Badge>
         )
-      case "Pending":
+      case ListingApprovalStatus.PENDING:
         return (
           <Badge variant="warning" className="gap-1 rounded-full px-2.5 py-0.5">
             <Clock className="size-3" />
             Pending
           </Badge>
         )
-      case "Rejected":
+      case ListingApprovalStatus.REJECTED:
         return (
           <Badge variant="danger" className="gap-1 rounded-full px-2.5 py-0.5">
             <XCircle className="size-3" />
             Rejected
           </Badge>
         )
+      default:
+        return null
     }
   }
 
@@ -58,7 +75,7 @@ export const FaqDetailsModal = ({
       onOpenChange={onOpenChange}
       onClose={() => onOpenChange(false)}
       title="Custom FAQ Details"
-      description={`Added on ${faq.createdAt} under ${faq.listingName}`}
+      description={`Added on ${formattedDate} under ${listingName}`}
       headerIcon={<HelpCircle className="size-4.5 text-primary" />}
       maxWidth="sm:max-w-2xl"
       footer={
@@ -76,6 +93,20 @@ export const FaqDetailsModal = ({
       }
     >
       <div className="space-y-4 py-1">
+        {/* Rejection Reason Alert if rejected */}
+        {faq.approval_status === ListingApprovalStatus.REJECTED &&
+          faq.rejection_reason && (
+            <div className="p-3.5 rounded-xl border border-destructive/20 bg-destructive/5 text-destructive space-y-1">
+              <div className="flex items-center gap-1.5 text-xs font-bold">
+                <AlertCircle className="size-3.5" />
+                <span>Rejection Reason</span>
+              </div>
+              <p className="text-xs leading-relaxed text-destructive/90 pl-5">
+                {faq.rejection_reason}
+              </p>
+            </div>
+          )}
+
         {/* 1. FAQ Question & Answer Card */}
         <div className="rounded-2xl border border-border bg-card/60 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2.5">
@@ -111,9 +142,7 @@ export const FaqDetailsModal = ({
           </div>
         </div>
 
-        {/* ========================================================= */}
-        {/* 2. ASSOCIATED BUSINESS LISTING CARD                       */}
-        {/* ========================================================= */}
+        {/* 2. ASSOCIATED BUSINESS LISTING CARD */}
         <div className="rounded-2xl border border-border bg-card/60 p-4 space-y-3">
           <div className="flex items-center gap-2 border-b border-border/60 pb-2.5">
             <div className="size-6 rounded-md bg-primary/10 text-primary flex items-center justify-center">
@@ -130,17 +159,22 @@ export const FaqDetailsModal = ({
                 <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">
                   Listing Name
                 </span>
-                <Badge variant="outline" className="text-[10px] font-medium px-1.5 py-0 bg-background/50">
-                  {faq.listingCategory}
+                <Badge
+                  variant="outline"
+                  className="text-[10px] font-medium px-1.5 py-0 bg-background/50"
+                >
+                  {listingCategory}
                 </Badge>
               </div>
               <span className="text-xs sm:text-sm font-bold text-foreground block truncate">
-                {faq.listingName}
+                {listingName}
               </span>
-              <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                <MapPin className="size-3 shrink-0" />
-                <span className="truncate">{faq.city || "Mumbai, MH"}</span>
-              </div>
+              {city && (
+                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <MapPin className="size-3 shrink-0" />
+                  <span className="truncate">{city}</span>
+                </div>
+              )}
             </div>
 
             <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1 min-w-0">
@@ -148,11 +182,11 @@ export const FaqDetailsModal = ({
                 Business Owner
               </span>
               <span className="text-xs sm:text-sm font-bold text-foreground block truncate">
-                {faq.ownerName}
+                {ownerName}
               </span>
               <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <User className="size-3 shrink-0" />
-                <span>Verified Business Owner</span>
+                <span className="truncate">{ownerEmail}</span>
               </div>
             </div>
           </div>
@@ -163,4 +197,3 @@ export const FaqDetailsModal = ({
 }
 
 export default FaqDetailsModal
-

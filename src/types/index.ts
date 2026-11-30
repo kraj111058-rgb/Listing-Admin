@@ -8,4 +8,5 @@ export * from "./subscription-plan.types"
 export * from "./location.types"
 export * from "./category.types"
 export * from "./listing.types"
+export * from "./faq.types"
 

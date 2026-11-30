@@ -1,12 +1,8 @@
-import { useState } from "react"
 import { PageHeader } from "@/components/common/PageHeader"
-import { mockListingFaqs, type ListingFaqAdminItem } from "@/data/dummyData"
 import FaqStatsCards from "@/components/features/faqs/FaqStatsCards"
 import ListingFaqsTable from "@/components/features/faqs/ListingFaqsTable"
 
 const ListingFaqs = () => {
-  const [faqs, setFaqs] = useState<ListingFaqAdminItem[]>(mockListingFaqs)
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -15,13 +11,12 @@ const ListingFaqs = () => {
       />
 
       {/* Stats Overview */}
-      <FaqStatsCards faqs={faqs} />
+      <FaqStatsCards />
 
       {/* FAQs Data Table & Actions */}
-      <ListingFaqsTable items={faqs} onItemsChange={setFaqs} />
+      <ListingFaqsTable />
     </div>
   )
 }
 
 export default ListingFaqs
-
