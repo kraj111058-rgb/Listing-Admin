@@ -2,6 +2,7 @@ import { faqService } from "@/services"
 import type { ListingFaqQueryParams, RejectListingFaqPayload } from "@/types"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
+import { LISTING_QUERY_KEYS } from "./useListings"
 
 export const FAQ_QUERY_KEYS = {
   allFaqs: ["listing-faqs"] as const,
@@ -81,6 +82,7 @@ export const useDeleteListingFaq = () => {
     onSuccess: () => {
       toast.success("Listing FAQ deleted successfully.")
       queryClient.invalidateQueries({ queryKey: FAQ_QUERY_KEYS.allFaqs })
+      queryClient.invalidateQueries({ queryKey: LISTING_QUERY_KEYS.allListings })
     },
     onError: (error: Error) => {
       toast.error(error.message)

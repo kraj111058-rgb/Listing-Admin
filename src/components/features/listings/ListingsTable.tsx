@@ -25,6 +25,7 @@ import {
   Crown,
   ExternalLink,
   Eye,
+  HelpCircle,
   MapPin,
   MoreVertical,
   Package,
@@ -35,7 +36,7 @@ import {
   XCircle,
 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { RejectListingModal } from "./RejectListingModal"
 
 const statusTabs = [
@@ -327,6 +328,32 @@ const ListingsTable = () => {
               <Package className="size-3.5 text-muted-foreground" />
               <span>0</span>
             </Badge>
+          )
+        },
+      },
+
+      // FAQs Column
+      {
+        id: "faqs",
+        header: "FAQs",
+        cell: ({ row }) => {
+          const item = row.original
+          const faqsCount = item.faqs?.[0]?.count ?? 0
+
+          return (
+            <Link
+              to={`/listing-faqs?listingId=${item.id}`}
+              title={`View ${faqsCount} FAQ${faqsCount === 1 ? "" : "s"} for ${item.name}`}
+              className="inline-flex group"
+            >
+              <Badge
+                variant="secondary"
+                className="text-xs font-semibold px-2 py-0.5 border-border gap-1 cursor-pointer group-hover:bg-primary/10 group-hover:text-primary group-hover:border-primary/20 transition-colors"
+              >
+                <HelpCircle className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                <span>{faqsCount}</span>
+              </Badge>
+            </Link>
           )
         },
       },

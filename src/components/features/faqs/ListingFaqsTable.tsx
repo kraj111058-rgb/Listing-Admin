@@ -27,6 +27,7 @@ import {
   XCircle,
 } from "lucide-react"
 import { useDeferredValue, useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import FaqDetailsModal from "./FaqDetailsModal"
 import RejectFaqModal from "./RejectFaqModal"
 
@@ -43,10 +44,12 @@ export const ListingFaqsTable = () => {
   const [searchQuery, setSearchQuery] = useState("")
   const debouncedSearch = useDeferredValue(searchQuery)
 
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selectedListing = searchParams.get("listingId") || "ALL"
+
   const [selectedStatus, setSelectedStatus] = useState<
     ListingApprovalStatus | "All"
   >("All")
-  const [selectedListing, setSelectedListing] = useState("ALL")
 
   // Modals state
   const [viewDetailsFaq, setViewDetailsFaq] =
@@ -86,14 +89,29 @@ export const ListingFaqsTable = () => {
   // Dynamic listing filter options
   const listingOptions = useMemo(() => {
     const list = listingsData?.data || []
-    return [
+    const options = [
       { value: "ALL", label: "All Listings" },
       ...list.map((item) => ({
         value: item.id,
         label: item.name,
       })),
     ]
-  }, [listingsData])
+
+    if (
+      selectedListing !== "ALL" &&
+      !options.some((opt) => opt.value === selectedListing)
+    ) {
+      const matchedFaq = faqsData?.data?.find(
+        (faq) => faq.listing_id === selectedListing
+      )
+      options.push({
+        value: selectedListing,
+        label: matchedFaq?.listing?.name || "Selected Listing",
+      })
+    }
+
+    return options
+  }, [listingsData, selectedListing, faqsData])
 
   // Filter change handlers (resets page)
   const handleSearchChange = (query: string) => {
@@ -107,7 +125,13 @@ export const ListingFaqsTable = () => {
   }
 
   const handleListingChange = (val: string) => {
-    setSelectedListing(val)
+    const nextParams = new URLSearchParams(searchParams)
+    if (val === "ALL") {
+      nextParams.delete("listingId")
+    } else {
+      nextParams.set("listingId", val)
+    }
+    setSearchParams(nextParams, { replace: true })
     setPage(1)
   }
 
