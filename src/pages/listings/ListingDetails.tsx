@@ -487,7 +487,7 @@ const ListingDetails = () => {
                     value="plan"
                     className="h-7 px-3 sm:px-3.5 text-xs font-semibold rounded-md shrink-0"
                   >
-                    Plan & Offerings
+                    Plan & Services
                   </TabsTrigger>
                 </TabsList>
               </div>
@@ -1203,7 +1203,10 @@ const ListingDetails = () => {
                             ? formatDate(listing.plan_started_at, {
                                 showTime: false,
                               })
-                            : "Account Creation"}
+                            : listing.approval_status ===
+                              ListingApprovalStatus.PENDING
+                            ? "Pending Approval"
+                            : "—"}
                         </span>
                       </div>
 
@@ -1223,7 +1226,10 @@ const ListingDetails = () => {
                             ? formatDate(listing.plan_expires_at, {
                                 showTime: false,
                               })
-                            : "Lifetime (No Expiry)"}
+                            : listing.approval_status ===
+                              ListingApprovalStatus.PENDING
+                            ? "Pending Approval"
+                            : "—"}
                         </span>
                       </div>
 
@@ -1264,7 +1270,10 @@ const ListingDetails = () => {
                       </p>
                     </div>
 
-                    <Link to="/services-products" className="w-full sm:w-auto">
+                    <Link
+                      to={`/services-products?listingId=${listing.id}`}
+                      className="w-full sm:w-auto"
+                    >
                       <Button
                         variant="outline"
                         size="sm"

@@ -231,7 +231,7 @@ const ServiceProductInquiryDetailsModal = ({
           {/* Requested Service / Product item */}
           <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1">
             <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">
-              Requested Offering
+              Requested Service / Product
             </span>
             <div className="flex items-center gap-2.5">
               <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">

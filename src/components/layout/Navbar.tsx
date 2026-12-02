@@ -103,7 +103,7 @@ const routeHeaders: Record<string, HeaderConfig> = {
   },
   "/services-products": {
     title: "Services & Products",
-    subtitle: "Manage catalog offerings, listings items, and inventory.",
+    subtitle: "Manage services, products, and catalog items for business listings.",
   },
   "/listing-faqs": {
     title: "Custom FAQs",

@@ -310,7 +310,9 @@ const ListingsTable = () => {
                 </span>
               ) : (
                 <span className="text-[11px] text-muted-foreground/70 block">
-                  Lifetime
+                  {item.approval_status === ListingApprovalStatus.PENDING
+                    ? "Pending Approval"
+                    : "—"}
                 </span>
               )}
             </div>
@@ -322,12 +324,24 @@ const ListingsTable = () => {
       {
         id: "servicesProducts",
         header: "Services & Products",
-        cell: () => {
+        cell: ({ row }) => {
+          const item = row.original
+          const servicesCount = item.services_products?.[0]?.count ?? 0
+
           return (
-            <Badge variant="secondary" className="text-xs font-semibold px-2 py-0.5 border-border gap-1">
-              <Package className="size-3.5 text-muted-foreground" />
-              <span>0</span>
-            </Badge>
+            <Link
+              to={`/services-products?listingId=${item.id}`}
+              title={`View ${servicesCount} service${servicesCount === 1 ? "" : "s"} / product${servicesCount === 1 ? "" : "s"} for ${item.name}`}
+              className="inline-flex group"
+            >
+              <Badge
+                variant="secondary"
+                className="text-xs font-semibold px-2 py-0.5 border-border gap-1 cursor-pointer group-hover:bg-primary/10 group-hover:text-primary group-hover:border-primary/20 transition-colors"
+              >
+                <Package className="size-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                <span>{servicesCount}</span>
+              </Badge>
+            </Link>
           )
         },
       },

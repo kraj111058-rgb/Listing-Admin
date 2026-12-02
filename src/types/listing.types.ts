@@ -77,6 +77,7 @@ export interface ListingWithRelations extends ListingData {
   plan?: SubscriptionPlanData | null
   user?: UserProfileResponse | null
   faqs?: { count: number }[]
+  services_products?: { count: number }[]
 }
 
 export interface ListingQueryParams extends PaginationParams {

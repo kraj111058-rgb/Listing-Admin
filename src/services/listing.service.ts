@@ -15,7 +15,8 @@ const LISTING_WITH_RELATIONS_SELECT = `
   city:city_id (*),
   plan:plan_id (*),
   user:user_id (*),
-  faqs:${SUPABASE_CONSTANTS.DB_TABLES.LISTING_FAQS}(count)
+  faqs:${SUPABASE_CONSTANTS.DB_TABLES.LISTING_FAQS}(count),
+  services_products:${SUPABASE_CONSTANTS.DB_TABLES.LISTING_SERVICES_PRODUCTS}(count)
 `
 
 export const listingService = {

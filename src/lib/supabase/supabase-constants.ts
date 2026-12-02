@@ -9,7 +9,8 @@ const DATABASE = {
     CITIES: "cities",
     CATEGORIES: "categories",
     LISTINGS: "listings",
-    LISTING_FAQS: "listing_faqs"
+    LISTING_FAQS: "listing_faqs",
+    LISTING_SERVICES_PRODUCTS: "listing_services_products"
 }
 
 const STORAGE = {
@@ -23,6 +24,7 @@ const STORAGE = {
         USER_PROFILE: "user-profile",
         LISTING_COVERS: "listings/covers",
         LISTING_GALLERY: "listings/gallery",
+        LISTING_SERVICES_PRODUCTS: "listings/services-products",
     }
 }
 
