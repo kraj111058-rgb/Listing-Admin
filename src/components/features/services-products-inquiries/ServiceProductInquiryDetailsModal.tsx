@@ -1,29 +1,31 @@
-import { Modal } from "@/components/common/modal"
 import { UserAvatar } from "@/components/common"
+import { Modal } from "@/components/common/modal"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { type ServiceProductInquiryItem } from "@/data/dummyData"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { type ServiceProductInquiryWithRelations } from "@/types"
 import {
   CheckCircle2,
   Clock,
-  XCircle,
   Mail,
-  Phone,
+  MessageCircle,
+  MessageSquare,
   Package,
+  Phone,
   Store,
   User,
-  MessageSquare,
-  MessageCircle,
+  XCircle,
 } from "lucide-react"
 
 interface ServiceProductInquiryDetailsModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  inquiry: ServiceProductInquiryItem | null
+  inquiry: ServiceProductInquiryWithRelations | null
 }
 
-const getPreferredContactBadge = (contact: ServiceProductInquiryItem["preferredContact"]) => {
+const getPreferredContactBadge = (
+  contact: ServiceProductInquiryWithRelations["preferred_contact"]
+) => {
   if (contact === "WhatsApp") {
     return {
       label: "WhatsApp",
@@ -49,8 +51,9 @@ const ServiceProductInquiryDetailsModal = ({
     onOpenChange(false)
   }
 
-  const preferredBadge = getPreferredContactBadge(inquiry.preferredContact)
+  const preferredBadge = getPreferredContactBadge(inquiry.preferred_contact)
   const PreferredIcon = preferredBadge.icon
+  const formattedDate = formatDate(inquiry.created_at);
 
   return (
     <Modal
@@ -58,7 +61,7 @@ const ServiceProductInquiryDetailsModal = ({
       onOpenChange={onOpenChange}
       onClose={handleClose}
       title="Service & Product Inquiry"
-      description={`Submitted on ${inquiry.createdAt} via Public Listing Page`}
+      description={`Submitted on ${formattedDate} via Public Listing Page`}
       headerIcon={<Package className="size-4 text-primary" />}
       maxWidth="sm:max-w-2xl"
       footer={
@@ -128,15 +131,16 @@ const ServiceProductInquiryDetailsModal = ({
           {/* Customer Profile Identity */}
           <div className="flex items-center gap-3 min-w-0">
             <UserAvatar
-              name={inquiry.fullName}
-              className="size-11 text-base font-bold"
+              name={inquiry.full_name}
+              className="size-11"
+              fallbackClassName="text-base font-bold"
             />
             <div className="min-w-0 flex-1">
               <h4 className="text-sm sm:text-base font-bold text-foreground leading-tight truncate">
-                {inquiry.fullName}
+                {inquiry.full_name}
               </h4>
-              <span className="text-[11px] text-muted-foreground block mt-0.5">
-                Submitted inquiry on {inquiry.createdAt}
+              <span className="text-xs text-muted-foreground block mt-0.5">
+                Submitted inquiry on {formattedDate}
               </span>
             </div>
           </div>
@@ -148,7 +152,7 @@ const ServiceProductInquiryDetailsModal = ({
                 <Mail className="size-3.5" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] text-muted-foreground block font-medium">Customer Email</span>
+                <span className="text-xs text-muted-foreground block font-medium">Customer Email</span>
                 <span className="truncate block font-semibold text-xs text-foreground">
                   {inquiry.email}
                 </span>
@@ -160,7 +164,7 @@ const ServiceProductInquiryDetailsModal = ({
                 <Phone className="size-3.5" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] text-muted-foreground block font-medium">Customer Phone</span>
+                <span className="text-xs text-muted-foreground block font-medium">Customer Phone</span>
                 <span className="truncate block font-semibold text-xs text-foreground">
                   {inquiry.phone}
                 </span>
@@ -200,37 +204,41 @@ const ServiceProductInquiryDetailsModal = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1 min-w-0">
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
+                <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">
                   Target Listing
                 </span>
-                <Badge variant="outline" className="text-[10px] font-medium px-1.5 py-0 bg-background/50">
-                  {inquiry.category}
-                </Badge>
+                {inquiry.listing?.category?.name && (
+                  <Badge variant="default" className="text-xs font-medium px-1.5 py-0">
+                    {inquiry.listing.category.name}
+                  </Badge>
+                )}
               </div>
               <span className="text-xs sm:text-sm font-bold text-foreground block truncate">
-                {inquiry.listingName}
+                {inquiry.listing?.name || "Business Listing"}
               </span>
-              <span className="text-[11px] text-muted-foreground block truncate">
-                {inquiry.city}
-              </span>
+              {inquiry.listing?.city?.name && (
+                <span className="text-xs text-muted-foreground block truncate">
+                  {inquiry.listing.city.name}
+                </span>
+              )}
             </div>
 
             <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1 min-w-0">
-              <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">
+              <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider block">
                 Business Owner
               </span>
               <span className="text-xs sm:text-sm font-bold text-foreground block truncate">
-                {inquiry.businessOwnerName}
+                {inquiry.owner?.name || "Listing Owner"}
               </span>
               <span className="text-[11px] text-muted-foreground block truncate">
-                {inquiry.businessOwnerEmail || inquiry.businessOwnerPhone || "Registered Business Owner"}
+                {inquiry.owner?.email || inquiry.owner?.phone || "Registered Business Owner"}
               </span>
             </div>
           </div>
 
           {/* Requested Service / Product item */}
           <div className="p-3 rounded-xl bg-muted/40 border border-border/60 space-y-1">
-            <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider block">
+            <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider block">
               Requested Service / Product
             </span>
             <div className="flex items-center gap-2.5">
@@ -239,7 +247,7 @@ const ServiceProductInquiryDetailsModal = ({
               </div>
               <div className="min-w-0 flex-1">
                 <span className="text-xs sm:text-sm font-bold text-foreground block truncate">
-                  {inquiry.service}
+                  {inquiry.service_item?.name || inquiry.service}
                 </span>
               </div>
             </div>

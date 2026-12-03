@@ -10,7 +10,8 @@ const DATABASE = {
     CATEGORIES: "categories",
     LISTINGS: "listings",
     LISTING_FAQS: "listing_faqs",
-    LISTING_SERVICES_PRODUCTS: "listing_services_products"
+    LISTING_SERVICES_PRODUCTS: "listing_services_products",
+    SERVICE_PRODUCT_INQUIRIES: "service_product_inquiries"
 }
 
 const STORAGE = {

@@ -1,60 +1,57 @@
-import { UserAvatar } from "@/components/common"
 import DataTable, { type ColumnDef } from "@/components/common/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { type ServiceProductInquiryItem } from "@/data/dummyData"
-import { cn } from "@/lib/utils"
+import { ServiceProductInquiryStatus } from "@/enums"
+import { cn, formatDate } from "@/lib/utils"
+import type { ServiceProductInquiryWithRelations } from "@/types"
 import {
   CheckCircle2,
   Clock,
   Eye,
-  XCircle
+  XCircle,
 } from "lucide-react"
 import { useMemo, useState } from "react"
 import ServiceProductInquiryDetailsModal from "./ServiceProductInquiryDetailsModal"
 
 interface ServicesProductsInquiriesTableProps {
-  inquiries: ServiceProductInquiryItem[]
+  inquiries: ServiceProductInquiryWithRelations[]
+  isLoading?: boolean
+  total?: number
+  currentPage?: number
+  pageLimit?: number
+  hasActiveFilter?: boolean
+  onPageChange?: (page: number) => void
+  searchQuery: string
+  onSearchChange: (value: string) => void
+  selectedStatus: string
+  onStatusChange: (status: string) => void
 }
 
 const statusTabs = [
   { label: "All", value: "All" },
-  { label: "Pending", value: "Pending" },
-  { label: "Resolved", value: "Resolved" },
-  { label: "Rejected", value: "Rejected" },
+  { label: "Pending", value: ServiceProductInquiryStatus.PENDING },
+  { label: "Resolved", value: ServiceProductInquiryStatus.RESOLVED },
+  { label: "Rejected", value: ServiceProductInquiryStatus.REJECTED },
 ]
 
 const ServicesProductsInquiriesTable = ({
   inquiries,
+  isLoading = false,
+  total,
+  currentPage = 1,
+  pageLimit = 10,
+  hasActiveFilter = false,
+  onPageChange,
+  searchQuery,
+  onSearchChange,
+  selectedStatus,
+  onStatusChange,
 }: ServicesProductsInquiriesTableProps) => {
-  const [searchQuery, setSearchQuery] = useState("")
-  const [selectedStatus, setSelectedStatus] = useState("All")
-  const [selectedInquiry, setSelectedInquiry] = useState<ServiceProductInquiryItem | null>(null)
+  const [selectedInquiry, setSelectedInquiry] =
+    useState<ServiceProductInquiryWithRelations | null>(null)
 
-  // Filter inquiries
-  const filteredInquiries = useMemo(() => {
-    return inquiries.filter((item) => {
-      const query = searchQuery.toLowerCase().trim()
-      const matchesSearch =
-        query === "" ||
-        item.fullName.toLowerCase().includes(query) ||
-        item.email.toLowerCase().includes(query) ||
-        item.phone.toLowerCase().includes(query) ||
-        item.service.toLowerCase().includes(query) ||
-        item.listingName.toLowerCase().includes(query) ||
-        item.businessOwnerName.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query) ||
-        item.city.toLowerCase().includes(query)
-
-      const matchesStatus =
-        selectedStatus === "All" || item.status === selectedStatus
-
-      return matchesSearch && matchesStatus
-    })
-  }, [inquiries, searchQuery, selectedStatus])
-
-  const columns = useMemo<ColumnDef<ServiceProductInquiryItem>[]>(
+  const columns = useMemo<ColumnDef<ServiceProductInquiryWithRelations>[]>(
     () => [
       {
         id: "customer",
@@ -63,10 +60,9 @@ const ServicesProductsInquiriesTable = ({
           const item = row.original
           return (
             <div className="flex items-center gap-3 py-1 min-w-[210px]">
-              <UserAvatar name={item.fullName} />
               <div className="min-w-0">
                 <div className="text-xs sm:text-sm font-semibold text-foreground truncate">
-                  {item.fullName}
+                  {item.full_name}
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5 truncate">
                   {item.email}
@@ -87,7 +83,7 @@ const ServicesProductsInquiriesTable = ({
           return (
             <div className="min-w-[130px]">
               <span className="text-xs sm:text-sm font-semibold text-foreground truncate block">
-                {item.businessOwnerName}
+                {item.owner?.name || item.owner?.email || "Listing Owner"}
               </span>
             </div>
           )
@@ -98,14 +94,19 @@ const ServicesProductsInquiriesTable = ({
         header: "Target Listing",
         cell: ({ row }) => {
           const item = row.original
+          const meta = [item.listing?.category?.name, item.listing?.city?.name]
+            .filter(Boolean)
+            .join(" • ")
           return (
             <div className="min-w-[170px] space-y-0.5">
               <div className="text-xs sm:text-sm font-semibold text-foreground truncate">
-                {item.listingName}
+                {item.listing?.name || "Business Listing"}
               </div>
-              <div className="text-xs text-muted-foreground truncate">
-                {item.category} • {item.city}
-              </div>
+              {meta && (
+                <div className="text-xs text-muted-foreground truncate">
+                  {meta}
+                </div>
+              )}
             </div>
           )
         },
@@ -118,7 +119,7 @@ const ServicesProductsInquiriesTable = ({
           return (
             <div className="min-w-[170px] max-w-[230px]">
               <span className="text-xs sm:text-sm font-semibold text-foreground truncate block">
-                {item.service}
+                {item.service_item?.name || item.service}
               </span>
             </div>
           )
@@ -134,24 +135,15 @@ const ServicesProductsInquiriesTable = ({
               variant="outline"
               className={cn(
                 "text-xs font-semibold rounded-lg px-2.5 py-0.5 whitespace-nowrap",
-                item.preferredContact === "WhatsApp"
+                item.preferred_contact === "WhatsApp"
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-900/60 dark:text-emerald-300"
                   : "border-blue-200 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:border-blue-900/60 dark:text-blue-300"
               )}
             >
-              {item.preferredContact}
+              {item.preferred_contact}
             </Badge>
           )
         },
-      },
-      {
-        id: "createdAt",
-        header: "Created Date",
-        cell: ({ row }) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {row.original.createdAt}
-          </span>
-        ),
       },
       {
         id: "status",
@@ -178,6 +170,15 @@ const ServicesProductsInquiriesTable = ({
             </Badge>
           )
         },
+      },
+      {
+        id: "createdAt",
+        header: "Created Date",
+        cell: ({ row }) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(row.original.created_at)}
+          </span>
+        ),
       },
       {
         id: "actions",
@@ -208,14 +209,19 @@ const ServicesProductsInquiriesTable = ({
     <>
       <DataTable
         columns={columns}
-        data={filteredInquiries}
+        data={inquiries}
+        isLoading={isLoading}
+        total={total}
+        currentPage={currentPage}
+        pageLimit={pageLimit}
+        onPageChange={onPageChange}
         searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={onSearchChange}
         searchPlaceholder="Search by customer, service, listing, or phone..."
         toolbarActions={
           <Tabs
             value={selectedStatus}
-            onValueChange={setSelectedStatus}
+            onValueChange={onStatusChange}
             className="w-auto"
           >
             <TabsList className="h-9 p-1 bg-muted/60 border border-border">
@@ -231,7 +237,11 @@ const ServicesProductsInquiriesTable = ({
             </TabsList>
           </Tabs>
         }
-        emptyMessage="No customer inquiries found matching your criteria."
+        emptyMessage={
+          hasActiveFilter
+            ? "No inquiries found matching your criteria."
+            : "No inquiries found."
+        }
       />
 
       {/* View Details Modal (Read-Only) */}

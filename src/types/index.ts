@@ -10,4 +10,5 @@ export * from "./category.types"
 export * from "./listing.types"
 export * from "./faq.types"
 export * from "./service-product.types"
+export * from "./service-product-inquiry.types"
 

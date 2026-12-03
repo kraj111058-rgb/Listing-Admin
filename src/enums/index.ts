@@ -6,4 +6,5 @@ export * from "./subscription-plan.enum"
 export * from "./location.enum"
 export * from "./category.enum"
 export * from "./listing.enum"
+export * from "./service-product-inquiry.enum"
 
