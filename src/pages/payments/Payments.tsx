@@ -1,15 +1,18 @@
 import { PageHeader } from "@/components/common/PageHeader"
-import { ComingSoon } from "@/components/common"
+import PaymentStats from "@/components/features/payments/PaymentStats"
+import PaymentsTable from "@/components/features/payments/PaymentsTable"
 
 const Payments = () => {
   return (
     <div className="space-y-6">
       <PageHeader
         title="Payments"
-        description="Monitor invoice history, revenue transactions, and payment gateway logs."
+        description="Verify custom UPI payments (UTR & screenshots), monitor revenue, and approve or reject plan transactions."
       />
 
-      <ComingSoon />
+      <PaymentStats />
+
+      <PaymentsTable />
     </div>
   )
 }

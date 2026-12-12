@@ -11,7 +11,9 @@ const DATABASE = {
     LISTINGS: "listings",
     LISTING_FAQS: "listing_faqs",
     LISTING_SERVICES_PRODUCTS: "listing_services_products",
-    SERVICE_PRODUCT_INQUIRIES: "service_product_inquiries"
+    SERVICE_PRODUCT_INQUIRIES: "service_product_inquiries",
+    LISTING_REVIEWS: "listing_reviews",
+    PAYMENTS: "payments"
 }
 
 const STORAGE = {
@@ -26,6 +28,7 @@ const STORAGE = {
         LISTING_COVERS: "listings/covers",
         LISTING_GALLERY: "listings/gallery",
         LISTING_SERVICES_PRODUCTS: "listings/services-products",
+        PAYMENTS: "payments",
     }
 }
 

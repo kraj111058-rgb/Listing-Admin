@@ -1,8 +1,16 @@
-import { useListingStats, useUserStats } from "@/hooks/queries"
+import {
+  useBannerAdInquiryStats,
+  useContactInquiryStats,
+  useListingStats,
+  useServiceProductInquiryStats,
+  useUserStats,
+} from "@/hooks/queries"
 import {
   Building2,
   Clock,
+  Megaphone,
   MessageSquare,
+  ShoppingBag,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -12,13 +20,15 @@ interface StatItem {
   val: string | number
   icon: LucideIcon
   color: string
+  isLoading?: boolean
 }
 
 const StatsOverview = () => {
   const { data: listingStats, isLoading: isListingsLoading } = useListingStats()
   const { data: userStats, isLoading: isUsersLoading } = useUserStats()
-
-  const isLoading = isListingsLoading || isUsersLoading
+  const { data: contactStats, isLoading: isContactLoading } = useContactInquiryStats()
+  const { data: bannerAdsData, isLoading: isBannerLoading } = useBannerAdInquiryStats()
+  const { data: serviceProductData, isLoading: isServiceInqLoading } = useServiceProductInquiryStats()
 
   const stats: StatItem[] = [
     {
@@ -26,29 +36,47 @@ const StatsOverview = () => {
       val: (listingStats?.totalListings ?? 0).toLocaleString(),
       icon: Building2,
       color: "text-indigo-600 bg-indigo-500/10",
+      isLoading: isListingsLoading,
     },
     {
       label: "Total Users",
       val: (userStats?.totalUsers ?? 0).toLocaleString(),
       icon: Users,
       color: "text-blue-600 bg-blue-500/10",
-    },
-    {
-      label: "Total Inquiries",
-      val: "0",
-      icon: MessageSquare,
-      color: "text-emerald-600 bg-emerald-500/10",
+      isLoading: isUsersLoading,
     },
     {
       label: "Pending Approvals",
       val: (listingStats?.pendingListings ?? 0).toLocaleString(),
       icon: Clock,
       color: "text-amber-600 bg-amber-500/10",
+      isLoading: isListingsLoading,
+    },
+    {
+      label: "Contact Inquiries",
+      val: (contactStats?.total ?? 0).toLocaleString(),
+      icon: MessageSquare,
+      color: "text-emerald-600 bg-emerald-500/10",
+      isLoading: isContactLoading,
+    },
+    {
+      label: "Banner Ad Inquiries",
+      val: (bannerAdsData?.total ?? 0).toLocaleString(),
+      icon: Megaphone,
+      color: "text-purple-600 bg-purple-500/10",
+      isLoading: isBannerLoading,
+    },
+    {
+      label: "Service Inquiries",
+      val: (serviceProductData?.total ?? 0).toLocaleString(),
+      icon: ShoppingBag,
+      color: "text-sky-600 bg-sky-500/10",
+      isLoading: isServiceInqLoading,
     },
   ]
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {stats.map((stat) => {
         const Icon = stat.icon
         return (
@@ -65,7 +93,7 @@ const StatsOverview = () => {
               </div>
             </div>
             <div className="mt-3">
-              {isLoading && stat.label !== "Total Inquiries" ? (
+              {stat.isLoading ? (
                 <div className="h-8 w-16 bg-muted/60 animate-pulse rounded-md" />
               ) : (
                 <span className="text-2xl font-bold tracking-tight text-foreground">

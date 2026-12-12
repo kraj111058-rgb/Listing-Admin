@@ -63,4 +63,15 @@ export const serviceProductInquiryService = {
       totalPages,
     }
   },
+
+  // Fetch total service/product inquiries count
+  getStats: async (): Promise<{ total: number }> => {
+    const { count, error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.SERVICE_PRODUCT_INQUIRIES)
+      .select("*", { count: "exact", head: true })
+
+    if (error) throw new Error(error.message)
+
+    return { total: count ?? 0 }
+  },
 }

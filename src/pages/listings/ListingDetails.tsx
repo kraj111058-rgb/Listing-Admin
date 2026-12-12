@@ -2,7 +2,12 @@ import { Loader, UserAvatar } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ListingApprovalStatus, ListingPlanTier, ListingStatus } from "@/enums"
+import {
+  ListingApprovalStatus,
+  ListingPaymentStatus,
+  ListingPlanTier,
+  ListingStatus,
+} from "@/enums"
 import { useListingDetail } from "@/hooks/queries"
 import { formatDate, isPlanExpired } from "@/lib/utils"
 import {
@@ -258,6 +263,21 @@ const ListingDetails = () => {
 
           {/* Quick Status Pill */}
           <div className="flex items-center gap-2 flex-wrap shrink-0 self-start sm:self-auto">
+            {listing.plan_tier !== ListingPlanTier.FREE &&
+              listing.payment_status && (
+                <Badge
+                  variant={
+                    listing.payment_status === ListingPaymentStatus.PAID
+                      ? "success"
+                      : listing.payment_status === ListingPaymentStatus.REJECTED
+                      ? "danger"
+                      : "warning"
+                  }
+                  className="rounded-full px-2.5 py-0.75 gap-1 text-xs font-semibold"
+                >
+                  Payment: {listing.payment_status}
+                </Badge>
+              )}
             {getStatusBadge(listing.approval_status)}
           </div>
         </div>
@@ -1192,7 +1212,7 @@ const ListingDetails = () => {
                       Subscription Period & Expiry
                     </h4>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                       {/* Started Date */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
                         <span className="text-muted-foreground block text-[11px] flex items-center gap-1">
@@ -1239,19 +1259,51 @@ const ListingDetails = () => {
                           Subscription Status
                         </span>
                         <div>
-                          {isPlanExpired(listing.plan_expires_at) ? (
-                            <Badge
-                              variant="danger"
-                              className="font-semibold"
-                            >
+                          {listing.approval_status === ListingApprovalStatus.PENDING ? (
+                            <Badge variant="warning" className="font-semibold">
+                              Pending Approval
+                            </Badge>
+                          ) : listing.approval_status === ListingApprovalStatus.REJECTED ? (
+                            <Badge variant="danger" className="font-semibold">
+                              Rejected
+                            </Badge>
+                          ) : isPlanExpired(listing.plan_expires_at) ? (
+                            <Badge variant="danger" className="font-semibold">
                               Expired
                             </Badge>
                           ) : (
-                            <Badge
-                              variant="success"
-                              className="font-semibold"
-                            >
+                            <Badge variant="success" className="font-semibold">
                               Active
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Payment Status */}
+                      <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
+                        <span className="text-muted-foreground block text-[11px]">
+                          Payment Status
+                        </span>
+                        <div>
+                          {listing.plan_tier === ListingPlanTier.FREE || !listing.payment_status ? (
+                            <span className="font-bold text-foreground text-sm block">
+                              —
+                            </span>
+                          ) : listing.payment_status === ListingPaymentStatus.PAID ? (
+                            <Badge variant="success" className="font-semibold">
+                              Paid
+                            </Badge>
+                          ) : listing.payment_status === ListingPaymentStatus.PENDING ? (
+                            <Badge variant="warning" className="font-semibold">
+                              Pending
+                            </Badge>
+                          ) : listing.payment_status === ListingPaymentStatus.REJECTED ? (
+                            <Badge variant="danger" className="font-semibold">
+                              Rejected
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="font-semibold">
+                              Unpaid
                             </Badge>
                           )}
                         </div>

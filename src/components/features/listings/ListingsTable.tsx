@@ -6,7 +6,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { PopoverClose } from "@/components/ui/popover"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ListingApprovalStatus, ListingPlanTier, ListingStatus } from "@/enums"
+import {
+  ListingApprovalStatus,
+  ListingPaymentStatus,
+  ListingPlanTier,
+  ListingStatus,
+} from "@/enums"
 import {
   useApproveListing,
   useDeleteListing,
@@ -19,6 +24,7 @@ import { useDebounce } from "@/hooks/useDebounce"
 import { formatDate, isPlanExpired } from "@/lib/utils"
 import type { ListingWithRelations } from "@/types"
 import {
+  AlertCircle,
   Building2,
   CheckCircle2,
   Clock,
@@ -421,6 +427,55 @@ const ListingsTable = () => {
         },
       },
 
+      // Payment Status Column
+      {
+        id: "paymentStatus",
+        header: "Payment Status",
+        cell: ({ row }) => {
+          const item = row.original
+          if (item.plan_tier === ListingPlanTier.FREE || !item.payment_status) {
+            return (
+              <span className="text-muted-foreground font-bold text-sm px-2 select-none">
+                —
+              </span>
+            )
+          }
+
+          switch (item.payment_status) {
+            case ListingPaymentStatus.PAID:
+              return (
+                <Badge variant="success" className="rounded-full gap-1">
+                  <CheckCircle2 className="size-3" />
+                  Paid
+                </Badge>
+              )
+            case ListingPaymentStatus.PENDING:
+              return (
+                <Badge variant="warning" className="rounded-full gap-1">
+                  <Clock className="size-3" />
+                  Pending
+                </Badge>
+              )
+            case ListingPaymentStatus.UNPAID:
+              return (
+                <Badge variant="warning" className="rounded-full gap-1">
+                  <AlertCircle className="size-3" />
+                  Unpaid
+                </Badge>
+              )
+            case ListingPaymentStatus.REJECTED:
+              return (
+                <Badge variant="danger" className="rounded-full gap-1">
+                  <XCircle className="size-3" />
+                  Rejected
+                </Badge>
+              )
+            default:
+              return <Badge variant="secondary">{item.payment_status}</Badge>
+          }
+        },
+      },
+
       // 7. Owner Active / Inactive Status Column
       {
         id: "ownerStatus",
@@ -468,6 +523,9 @@ const ListingsTable = () => {
           const item = row.original
           const isApproved = item.approval_status === ListingApprovalStatus.APPROVED
           const isRejected = item.approval_status === ListingApprovalStatus.REJECTED
+          const isPaymentPendingVerification =
+            item.plan_tier !== ListingPlanTier.FREE &&
+            item.payment_status !== ListingPaymentStatus.PAID
 
           return (
             <div className="flex items-center justify-end">
@@ -505,8 +563,14 @@ const ListingsTable = () => {
                         type="button"
                         variant="ghost"
                         size="sm"
+                        disabled={isPaymentPendingVerification}
+                        title={
+                          isPaymentPendingVerification
+                            ? "Verify payment in Payments before approving a paid listing"
+                            : undefined
+                        }
                         onClick={() => setStatusConfirmItem(item)}
-                        className="w-full justify-start gap-2 h-8 px-2.5 text-xs font-semibold hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 text-foreground cursor-pointer rounded-lg transition-colors group"
+                        className="w-full justify-start gap-2 h-8 px-2.5 text-xs font-semibold hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 text-foreground cursor-pointer rounded-lg transition-colors group disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <ShieldCheck className="size-3.5 text-muted-foreground group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors" />
                         <span>Approve Listing</span>

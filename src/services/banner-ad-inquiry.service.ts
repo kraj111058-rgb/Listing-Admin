@@ -83,4 +83,15 @@ export const bannerAdInquiryService = {
 
     if (error) throw new Error(error.message)
   },
+
+  // Fetch total banner ad inquiries count
+  getStats: async (): Promise<{ total: number }> => {
+    const { count, error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.BANNER_AD_INQUIRIES)
+      .select("*", { count: "exact", head: true })
+
+    if (error) throw new Error(error.message)
+
+    return { total: count ?? 0 }
+  },
 }

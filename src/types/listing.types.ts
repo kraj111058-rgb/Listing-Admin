@@ -1,5 +1,6 @@
 import type {
   ListingApprovalStatus,
+  ListingPaymentStatus,
   ListingPlanTier,
   ListingStatus,
 } from "@/enums"
@@ -53,6 +54,7 @@ export interface ListingData {
   meta_keywords: string | null
 
   plan_tier: ListingPlanTier
+  payment_status?: ListingPaymentStatus | null
   plan_started_at?: string | null
   plan_expires_at?: string | null
 

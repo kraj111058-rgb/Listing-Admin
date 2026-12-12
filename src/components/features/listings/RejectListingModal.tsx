@@ -19,7 +19,7 @@ interface RejectListingModalProps {
   isLoading?: boolean
 }
 
-export const RejectListingModal = ({
+export const  RejectListingModal = ({
   open,
   onOpenChange,
   listing,

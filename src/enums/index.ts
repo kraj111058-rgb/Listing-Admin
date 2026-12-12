@@ -7,4 +7,5 @@ export * from "./location.enum"
 export * from "./category.enum"
 export * from "./listing.enum"
 export * from "./service-product-inquiry.enum"
+export * from "./payment.enum"
 
