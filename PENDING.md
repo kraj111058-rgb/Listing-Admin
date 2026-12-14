@@ -1,6 +1,6 @@
 # PENDING.md — Pending Tasks, Cross-Module Integrations & Architecture Rules
 
-This file is the single reference tracking all pending tasks, cross-module connections between **Listing-Admin** and **Listing-Web**, and critical architecture rules to remember.
+This file is the single reference tracking all completed modules, remaining pending tasks across **Listing-Admin** and **Listing-Web**, and critical architecture rules to remember.
 
 ---
 
@@ -12,7 +12,7 @@ Whenever working on any feature across **Listing-Admin** or **Listing-Web**, str
    - Every select option must strictly follow `{ value: string; label: string }`.
    - `value` MUST always be the record's UUID `id` (e.g. `cat.id`, `st.id`, `c.id`) when connecting to relational database foreign keys. Never pass `name` as `value`.
 2. **Zero Dead Code**:
-   - Immediately delete legacy mock arrays, dummy lists, and unused interfaces from `dummyData.ts` as soon as Supabase query hook is wired.
+   - Immediately delete legacy mock arrays, dummy lists, and unused interfaces from `dummyData.ts` / `@/data` as soon as Supabase query hook is wired.
 3. **Zero Visual Regression**:
    - Preserve 100% of Tailwind classes, layouts, badges, animations, and typography when swapping mock data with live Supabase data.
 4. **No Client-side Counting**:
@@ -35,127 +35,76 @@ Whenever working on any feature across **Listing-Admin** or **Listing-Web**, str
      node ./node_modules/typescript/bin/tsc --noEmit --incremental false
      ```
 8. **Documentation Rule (Never Skip)**:
-   - Whenever a new table, column, RLS policy, storage bucket, or trigger is created, **immediately update `docs-supabase/DATABASE_SCHEMA.md`**.
+   - Whenever a new table, column, RLS policy, storage bucket, Edge Function, or trigger is created, **immediately update `docs-supabase/DATABASE_SCHEMA.md`, `docs-supabase/README.md`, and `PENDING.md`**.
 
 ---
 
 ## ✅ Completed Modules Status
 
-| Module | Supabase Table | Listing-Admin | Listing-Web | Live Features |
+| Module | Supabase Resource | Listing-Admin | Listing-Web | Live Features |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Users** | `public.users` | ✅ Full CRUD | ✅ Live Auth Flow | Auth trigger, Roles (`admin`, `user`), Email Confirm |
-| **2. Blog Categories** | `public.blog_categories` | ✅ Full CRUD | ✅ Live | RLS, Slug unique |
-| **3. Blog Posts** | `public.blog_posts` | ✅ Full CRUD | ✅ Live | Views counter RPC, `blog-media` bucket |
-| **4. Contact Inquiries** | `public.contact_inquiries` | ✅ Full CRUD | ✅ Live submit | Realtime updates, Public insert |
-| **5. Banner Inquiries** | `public.banner_ad_inquiries`| ✅ Full CRUD | ✅ Live submit | Anti-spam partial unique indexes |
-| **6. Subscription Plans** | `public.subscription_plans` | ✅ Full CRUD | ✅ Wizard Step-5 | 5 seed plans, limit counters |
-| **7. States & Cities** | `public.states`, `public.cities`| ✅ Full CRUD | ✅ Live Dropdowns | 36 States + 18 Cities, Cascading |
-| **8. Listing Categories**| `public.categories` | ✅ Full CRUD | ✅ Live Dropdowns | `onelisty/categories/` bucket, Slugs |
+| **1. Users** | `public.users` | ✅ Full CRUD | ✅ Live Auth Flow | Auth triggers, Roles (`admin`, `user`), Email Confirm |
+| **2. Blog Categories** | `public."blog-category"` | ✅ Full CRUD | ✅ Live | RLS, Slug unique |
+| **3. Blog Posts** | `public.blogs` | ✅ Full CRUD | ✅ Live | Views counter RPC, `blog-media` bucket |
+| **4. Contact Inquiries** | `public.contact_inquiries` | ✅ Full CRUD | ✅ Live submit | Public insert, lightweight stats count |
+| **5. Banner Inquiries** | `public.banner_ad_inquiries` | ✅ Full CRUD | ✅ Live submit | Anti-spam partial unique indexes |
+| **6. Subscription Plans** | `public.subscription_plans` | ✅ Full CRUD | ✅ Wizard & My Plans | 5 seed plans, limit counters |
+| **7. States & Cities** | `public.states`, `public.cities` | ✅ Full CRUD | ✅ Live Dropdowns | 36 States + 18 Cities, Cascading, Relational counts |
+| **8. Listing Categories** | `public.categories` | ✅ Full CRUD | ✅ Live Grids/Filters | `onelisty/categories/` bucket, Slugs, Relational counts |
+| **9. Business Listings** | `public.listings` | ✅ Approval & Details | ✅ Wizard & Public Pages | `onelisty/listings/` (`covers`, `gallery`), Views RPC, Plan dates & expiry |
+| **10. Listing FAQs** | `public.listing_faqs` | ✅ Approval & Manage | ✅ Owner & Public Details | Approval workflow, Active/Inactive toggle |
+| **11. Services & Products** | `public.listing_services_products` | ✅ View & Moderate | ✅ Owner & Public Catalog | `onelisty/listings/services-products`, Popular flag |
+| **12. Service Inquiries** | `public.service_product_inquiries` | ✅ View & Manage | ✅ Quote Modal & Owner View | Preferred contact, Status workflow |
+| **13. Customer Reviews** | `public.listing_reviews` | ✅ Moderation | ✅ Reviews & My Reviews | 1 review/user/listing, Auto-sync listing rating stats |
+| **14. Custom UPI Payments & Email** | `public.payments` + `send-payment-email` | ✅ Verify / Reject | ✅ Checkout, Retry, Upgrade, Renew | UTR uniqueness, Branded QR download, Resend email via Webhook + `pg_net` |
+| **15. Dashboard Analytics & Sitemaps** | Multiple tables | ✅ Live KPI Cards | ✅ Live Dashboard & Sitemaps | 3 inquiry cards, views sum, `blog/category/city/listing-sitemap.xml` |
 
 ---
 
-## 📌 1. User Authentication Flow (Listing-Web) — ✅ COMPLETED
+## ⏳ 1. Remaining Pending Tasks (Real App Backlog)
 
-**Status: ✅ Live Supabase Auth with Resend SMTP & Strict Email Verification**
+### A. Public Pages — Home & Featured (`Listing-Web`) *(Next Up — no new DB table required)*
+- [ ] **Featured Page (`/featured`)**: Replace mock `featuredListings` / `ListingItem` (`@/data`) with real Supabase Featured listings (`Approved`, `Active`, non-expired, `featured` / `featured-pro`):
+  - `src/app/(public)/featured/page.tsx`
+  - `src/components/features/featured/featured-content.tsx`
+  - `src/components/features/featured/featured-list.tsx`
+  - `src/components/common/featured-listing-card.tsx`
+- [ ] **Home Page**:
+  - `src/components/features/home/featured-listings.tsx`: Replace mock `featuredListings` and `popularTags` with live Featured listings and dynamic categories/tags.
+  - `src/components/features/home/hero.tsx`: Replace mock `popularSearches` (`@/data`) with dynamic categories or clean local constants.
+  - `src/components/features/home/get-discovered.tsx`: Move static `featuresList` out of `@/data` into local component constant.
 
-### Completed Checklist:
-- [x] **`src/proxy.ts`** (Next.js Routing Proxy):
-  - Protected all `(private)/dashboard/*` routes → redirects unauthenticated visitors to `/login?redirectTo=...`.
-  - Redirects already logged-in users away from `/login` and `/register` to `/dashboard`.
-  - Automatically refreshes Supabase auth session token on every request.
-- [x] **`src/services/auth/auth.service.ts`**:
-  - `signIn(email, password)` → `supabase.auth.signInWithPassword()` + active status check.
-  - `signUp(name, email, phone, password)` → `supabase.auth.signUp()` + duplicate phone check.
-  - `signOut()` → `supabase.auth.signOut()`.
-  - `forgotPassword(email)` → `supabase.auth.resetPasswordForEmail()`.
-  - `resetPassword(newPassword)` → `supabase.auth.updateUser()`.
-  - `resendVerificationEmail(email)` → `supabase.auth.resend()`.
-  - `getCurrentUser()` → session + `public.users` profile.
-- [x] **`src/app/auth/callback/route.ts`**:
-  - Server route exchanging one-time auth code for session cookie and redirecting to targeted page.
-- [x] **`src/services/auth/hooks/use-current-user.ts`**:
-  - TanStack Query hook with key `["auth", "current-user"]`.
-- [x] **Auth Form Migrations**:
-  - `login-form.tsx` → real `signIn()` + "Email not confirmed" alert banner with Resend button.
-  - `register-form.tsx` → real `signUp()` + "Check Your Email" card with Resend button.
-  - `forgot-password-form.tsx` → real `forgotPassword()`.
-  - `reset-password-form.tsx` → real `resetPassword()`.
-- [x] **Dashboard Header & Web Header**:
-  - `dashboard-topbar.tsx`: replaced hardcoded "Rahul Sharma" with real user name/email & wired real Sign Out.
-  - `header.tsx`: dynamically renders "Dashboard" button when authenticated, or "Login" / "Register" when logged out.
-- [ ] **Optional / Future**:
-  - Google OAuth (`Continue with Google`) via `supabase.auth.signInWithOAuth({ provider: 'google' })`.
+### B. Notifications Module (`Listing-Admin` + `Listing-Web`) *(Deferred — Do Later / `baad me`)*
+- [ ] Create `docs-supabase/15-notifications.sql` (`public.notifications` table, RLS policies, triggers/preferences as needed).
+- [ ] **Listing-Admin**: Replace mock `@/data` in `Notifications.tsx`, `NotificationsTable.tsx`, `NotificationStats.tsx`, `SendNotificationModal.tsx`, `Navbar.tsx`.
+- [ ] **Listing-Web**: Replace mock `@/data` in `notifications-view.tsx`, `notifications-table.tsx`, `dashboard-topbar.tsx`.
 
----
+### C. Email Templates Branded HTML UI (4 Auth + 2 Payment)
+- [ ] Upgrade all 6 email HTML templates (4 Supabase Auth emails + `Paid` / `Rejected` templates in `send-payment-email/index.ts`) to a unified branded OneListy HTML design.
 
-## 📌 2. Cross-Module Connections for Listings Module (`public.listings`)
+### D. Supabase Advisor Warnings Cleanup *(Deferred — details in [`docs-supabase/SUPABASE_PENDING_NOTES.md`](./docs-supabase/SUPABASE_PENDING_NOTES.md))*
+- [ ] Pin `search_path` on `handle_new_user()`, `handle_user_email_confirmed()`, `is_admin()`.
+- [ ] `REVOKE EXECUTE` on 8 trigger functions and `FROM anon` on `delete_user_by_admin` / `update_user_status_by_admin` *(keep public/RLS RPCs untouched)*.
+- [ ] Optional performance polish: `(select auth.<fn>())` on `public.users` RLS policies, FK indexes (`blogs_category_id_fkey`, `payments_plan_id_fkey`), Leaked Password Protection.
 
-When Module 8 (`public.listings`) is created:
+### E. Advertisements Management (`Listing-Admin`)
+- [ ] Implement live Advertisements module replacing `<ComingSoon />` in `src/pages/advertisements/Advertisements.tsx` (when scheduled).
 
-### A. Database Layer (`08-listings.sql`):
-- [ ] **Foreign Keys**:
-  - `listings.category_id -> public.categories(id)` (ON DELETE RESTRICT or SET NULL)
-  - `listings.state_id -> public.states(id)`
-  - `listings.city_id -> public.cities(id)`
-  - `listings.user_id -> public.users(id)` (Owner)
-  - `listings.plan_id -> public.subscription_plans(id)`
-- [ ] **Storage Bucket**:
-  - `onelisty` bucket under folder `listings/` for listing photos, logo, and cover.
-
-### B. Listing-Admin Updates:
-- [ ] **Categories Table Relational Count (`listingCount`)**:
-  - File: `Listing-Admin/src/services/category.service.ts` (`getCategories`)
-  - Update query to:
-    ```typescript
-    .select("*, listings(count)", { count: "exact" })
-    ```
-  - Display live count in `CategoriesTable.tsx` under "Listing Count" column badge.
-- [ ] **Cities Table Relational Count (`listings_count`)**:
-  - File: `Listing-Admin/src/services/location.service.ts` (`getCities`)
-  - Update query to:
-    ```typescript
-    .select("*, state:states!cities_state_id_fkey(*), listings(count)", { count: "exact" })
-    ```
-  - Display live count in `CitiesTable.tsx` under "Listing Count" column badge.
-- [ ] **LocationStats Total Listings Counter**:
-  - File: `Listing-Admin/src/services/location.service.ts` (`getLocationStats`)
-  - Replace hardcoded `0` with server count query:
-    ```typescript
-    supabase.from("listings").select("*", { count: "exact", head: true })
-    ```
-
-### C. Listing-Web Updates:
-- [ ] **Listing Wizard (`src/components/features/dashboard/listing-wizard/`)**:
-  - `step-1-basic-info.tsx`: already sends `category_id` = `cat.id` (UUID).
-  - `step-2-contact-location.tsx`: already sends `state_id` = `st.id` and `city_id` = `c.id` (UUID).
-  - `step-5-choose-plan.tsx`: sends `plan_id` = `plan.id` (UUID).
-  - Wizard form submission: insert complete listing payload into `public.listings`.
-- [ ] **Live Listings Pages**:
-  - `src/components/features/listings/listings-content.tsx` & `listings-sidebar.tsx`: replace mock data with live listings service.
-  - `src/components/features/categories/categories-grid.tsx`: show live `{cat.listings_count}` from relational count.
-  - `src/components/features/home/browse-city.tsx`: show live `{city.listings_count}`.
-  - `src/app/(private)/dashboard/my-listings/page.tsx`: show user's own listings filtered by `user_id = auth.uid()`.
+### F. Production Launch & Optional Enhancements
+- [ ] Update Edge Function Secret `WEB_APP_URL` from `http://localhost:3000` to live production domain (`https://listing-website-kohl.vercel.app` or custom domain).
+- [ ] Verify custom domain in Resend and update `from` email in `send-payment-email/index.ts` and Supabase Auth Custom SMTP.
+- [ ] Optional: Google OAuth (`Continue with Google`) via `supabase.auth.signInWithOAuth({ provider: 'google' })`.
 
 ---
 
-## 📌 3. Upcoming Admin Modules (Future Roadmap)
+## 📌 2. `DATABASE_SCHEMA.md` Documentation Status
 
-- [ ] **Module 8: Listings Core** (`src/pages/listings/Listings.tsx`, `ListingDetails.tsx`)
-- [ ] **Module 9: Services & Products** (`src/pages/services-products/ServicesProducts.tsx`)
-- [ ] **Module 10: Services & Products Inquiries** (`src/pages/inquiries/ServicesProductsInquiries.tsx`)
-- [ ] **Module 11: Listing FAQs** (`src/pages/faqs/ListingFaqs.tsx`)
-- [ ] **Module 12: Customer Reviews Management**
-- [ ] **Module 13: Advertisements Management** (`src/pages/advertisements/Advertisements.tsx`)
-- [ ] **Module 14: Dashboard Live Analytics** (replace mock cards with live Supabase aggregation counts)
-
----
-
-## 📌 4. DATABASE_SCHEMA.md Update Queue
-
-Whenever tables are created, append to `docs-supabase/DATABASE_SCHEMA.md`:
-- [ ] Table 10: `public.listings`
-- [ ] Table 11: `public.listing_services`
-- [ ] Table 12: `public.listing_faqs`
-- [ ] Table 13: `public.listing_inquiries`
-- [ ] Table 14: `public.listing_reviews`
-- [ ] Table 15: `public.advertisements`
+- [x] Tables 1–9 (`users`, `blog-category`, `blogs`, `contact_inquiries`, `banner_ad_inquiries`, `subscription_plans`, `states`, `cities`, `categories`)
+- [x] Table 10: `public.listings` (`08-listings.sql`)
+- [x] Table 11: `public.listing_faqs` (`09-listing-faqs.sql`)
+- [x] Table 12: `public.listing_services_products` (`10-listing-services-products.sql`)
+- [x] Table 13: `public.service_product_inquiries` (`11-service-product-inquiries.sql`)
+- [x] Table 14: `public.listing_reviews` (`12-listing-reviews.sql`)
+- [x] Table 15: `public.payments` (`13-payments.sql`) + `send-payment-email` Edge Function & Webhook (`14-payment-email-webhook.md`)
+- [ ] Future: `public.notifications` (when Notifications Module is implemented)
+- [ ] Future: `public.advertisements` (when Advertisements Module is implemented)
