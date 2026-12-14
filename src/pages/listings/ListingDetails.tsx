@@ -1212,7 +1212,7 @@ const ListingDetails = () => {
                       Subscription Period & Expiry
                     </h4>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 text-xs">
                       {/* Started Date */}
                       <div className="p-3.5 rounded-xl border border-border bg-card space-y-1">
                         <span className="text-muted-foreground block text-[11px] flex items-center gap-1">
