@@ -122,13 +122,13 @@ const CategoriesTable = () => {
         id: "listingCount",
         header: "Listing Count",
         cell: ({ row }) => {
-          const count = row.original.listingCount ?? 0
+          const count = row.original.listings?.[0]?.count ?? 0
           return (
             <Badge
               variant="secondary"
               className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
             >
-              {count.toLocaleString()} Listings
+              {count} {count === 1 ? "Listing" : "Listings"}
             </Badge>
           )
         },

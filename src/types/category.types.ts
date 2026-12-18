@@ -10,7 +10,7 @@ export interface CategoryData {
   status: CategoryStatus
   created_at: string
   updated_at: string
-  listingCount?: number
+  listings?: { count: number }[]
 }
 
 // 1:1 Direct Match with Form Values - Zero Omit needed

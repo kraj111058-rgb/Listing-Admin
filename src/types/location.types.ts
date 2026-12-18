@@ -23,7 +23,7 @@ export interface CityData {
   created_at: string
   updated_at: string
   state?: StateData
-  listings_count?: number
+  listings?: { count: number }[]
 }
 
 // 1:1 Direct Match with Form Values - Zero Omit needed

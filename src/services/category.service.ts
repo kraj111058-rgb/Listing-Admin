@@ -1,12 +1,12 @@
-import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase"
+import { CategoryStatus } from "@/enums";
+import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase";
 import type {
   CategoryData,
   CategoryPayload,
   CategoryQueryParams,
   CategoryResponse,
   CategoryStatsResponse,
-} from "@/types"
-import { CategoryStatus } from "@/enums"
+} from "@/types";
 
 export const categoryService = {
   // Helper to handle duplicate category unique constraint errors cleanly (23505)
@@ -54,7 +54,7 @@ export const categoryService = {
 
     let query = supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CATEGORIES)
-      .select("*", { count: "exact" })
+      .select("*, listings(count)", { count: "exact" })
 
     // Status Filter
     if (params?.status && params.status !== "All") {

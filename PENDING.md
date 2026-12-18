@@ -63,16 +63,16 @@ Whenever working on any feature across **Listing-Admin** or **Listing-Web**, str
 
 ## ⏳ 1. Remaining Pending Tasks (Real App Backlog)
 
-### A. Public Pages — Home & Featured (`Listing-Web`) *(Next Up — no new DB table required)*
-- [ ] **Featured Page (`/featured`)**: Replace mock `featuredListings` / `ListingItem` (`@/data`) with real Supabase Featured listings (`Approved`, `Active`, non-expired, `featured` / `featured-pro`):
-  - `src/app/(public)/featured/page.tsx`
-  - `src/components/features/featured/featured-content.tsx`
-  - `src/components/features/featured/featured-list.tsx`
-  - `src/components/common/featured-listing-card.tsx`
-- [ ] **Home Page**:
-  - `src/components/features/home/featured-listings.tsx`: Replace mock `featuredListings` and `popularTags` with live Featured listings and dynamic categories/tags.
+### A. Public Pages — Home, Featured & SEO (`Listing-Web`)
+- [x] **Featured Page (`/featured`)**: Replaced mock `featuredListings` / `ListingItem` (`@/data`) with real Supabase Featured listings (`featured-pro` first, `Approved`, `Active`, non-expired) across `featured/page.tsx`, `featured-content.tsx`, `featured-list.tsx`, and `featured-listing-card.tsx`.
+- [x] **Home Page Featured & SEO Phase 1–3 (Part B)**: Replaced mock `featuredListings` and `popularTags` in `featured-listings.tsx`; added `src/lib/seo/`, `Organization`/`WebSite`/`BreadcrumbList` schemas, page metadata, `nofollow` on external business website links, and cleaned unbacked stats / OTP / dofollow copy.
+- [x] **Category & City Listing Counts (`Listing-Admin` + `Listing-Web`)**: Added relational `listings(count)` queries across Admin (`CategoriesTable`, `TopCategoryCard`, `CitiesTable`, `LocationStats`) and Web (`CategoriesGrid`, `BrowseCity`) matching `BlogCategory` pattern. Public count badges in `Listing-Web` (`browse-city.tsx`, `categories-grid.tsx`) are temporarily commented out until listing volume scales.
+- [ ] **Re-enable Public Category/City Counts (`Listing-Web` — Once directory scales)**: Uncomment count badge JSX in `src/components/features/home/browse-city.tsx` and `src/components/features/categories/categories-grid.tsx`.
+- [ ] **SSR Crawlable Home Data (`Phase 3 - Part A` — Deferred per user)**: Fetch `categories`, `cities`, `featuredListings`, `recentListings` server-side in `src/app/(public)/page.tsx` and pass as props to `BrowseCategory`, `BrowseCity`, `MarqueeCategories`, `FeaturedListings`, `RecentListings` so View-Source HTML contains direct links and listings.
+- [ ] **Home Minor Cleanups**:
   - `src/components/features/home/hero.tsx`: Replace mock `popularSearches` (`@/data`) with dynamic categories or clean local constants.
   - `src/components/features/home/get-discovered.tsx`: Move static `featuresList` out of `@/data` into local component constant.
+- [ ] **Dynamic Admin SEO Module *(Do Last)***: Create `seo_pages` table (`path`, `page_name`, `title`, `description`, `keywords`) + Admin CRUD + `buildDynamicMetadata()` in `Listing-Web/src/lib/seo/seo-metadata.ts` for static public pages.
 
 ### B. Notifications Module (`Listing-Admin` + `Listing-Web`) *(Deferred — Do Later / `baad me`)*
 - [ ] Create `docs-supabase/15-notifications.sql` (`public.notifications` table, RLS policies, triggers/preferences as needed).

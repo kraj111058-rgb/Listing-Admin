@@ -1,7 +1,7 @@
+import { CategoryStatus } from "@/enums"
+import { useCategories } from "@/hooks/queries"
 import { ArrowUpRight } from "lucide-react"
 import { Link } from "react-router-dom"
-import { useCategories } from "@/hooks/queries"
-import { CategoryStatus } from "@/enums"
 
 const TopCategoryCard = () => {
   const { data: categoriesResponse, isLoading } = useCategories({
@@ -38,29 +38,32 @@ const TopCategoryCard = () => {
             No categories found.
           </p>
         ) : (
-          categories.map((cat) => (
-            <div key={cat.id} className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-foreground">{cat.name}</span>
-                <span className="text-muted-foreground">
-                  {cat.listingCount !== undefined
-                    ? `${cat.listingCount} listings`
-                    : "Active"}
-                </span>
+          categories.map((cat) => {
+            const count = cat.listings?.[0]?.count ?? 0
+            return (
+              <div key={cat.id} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">{cat.name}</span>
+                  <span className="text-muted-foreground">
+                    {cat.listings !== undefined
+                      ? `${count} ${count === 1 ? "listing" : "listings"}`
+                      : "Active"}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full transition-all"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.max(20, (count || 1) * 10)
+                      )}%`,
+                    }}
+                  />
+                </div>
               </div>
-              <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-primary rounded-full transition-all"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.max(20, (cat.listingCount || 1) * 10)
-                    )}%`,
-                  }}
-                />
-              </div>
-            </div>
-          ))
+            )
+          })
         )}
       </div>
     </div>

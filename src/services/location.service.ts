@@ -53,7 +53,9 @@ export const locationService = {
 
     let query = supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
-      .select("*, state:states!cities_state_id_fkey(*)", { count: "exact" })
+      .select("*, state:states!cities_state_id_fkey(*), listings(count)", {
+        count: "exact",
+      })
 
     // Status Filter
     if (params?.status && params.status !== "All") {
@@ -93,28 +95,33 @@ export const locationService = {
 
   // 3. Get Location Stats (Fast Exact Server-side Counts)
   getLocationStats: async (): Promise<LocationStatsData> => {
-    const [statesRes, citiesRes, activeCitiesRes] = await Promise.all([
-      supabase
-        .from(SUPABASE_CONSTANTS.DB_TABLES.STATES)
-        .select("*", { count: "exact", head: true }),
-      supabase
-        .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
-        .select("*", { count: "exact", head: true }),
-      supabase
-        .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
-        .select("*", { count: "exact", head: true })
-        .eq("status", CityStatus.ACTIVE),
-    ])
+    const [statesRes, citiesRes, activeCitiesRes, listingsRes] =
+      await Promise.all([
+        supabase
+          .from(SUPABASE_CONSTANTS.DB_TABLES.STATES)
+          .select("*", { count: "exact", head: true }),
+        supabase
+          .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
+          .select("*", { count: "exact", head: true }),
+        supabase
+          .from(SUPABASE_CONSTANTS.DB_TABLES.CITIES)
+          .select("*", { count: "exact", head: true })
+          .eq("status", CityStatus.ACTIVE),
+        supabase
+          .from(SUPABASE_CONSTANTS.DB_TABLES.LISTINGS)
+          .select("*", { count: "exact", head: true }),
+      ])
 
     if (statesRes.error) throw new Error(statesRes.error.message)
     if (citiesRes.error) throw new Error(citiesRes.error.message)
     if (activeCitiesRes.error) throw new Error(activeCitiesRes.error.message)
+    if (listingsRes.error) throw new Error(listingsRes.error.message)
 
     return {
       totalStates: statesRes.count || 0,
       totalCities: citiesRes.count || 0,
       activeCities: activeCitiesRes.count || 0,
-      totalListings: 0, // Until listings table is migrated
+      totalListings: listingsRes.count || 0,
     }
   },
 
