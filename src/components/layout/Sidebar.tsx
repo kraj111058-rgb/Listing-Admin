@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileText,
   FolderTree,
+  Globe,
   HelpCircle,
   LayoutDashboard,
   Mail,
@@ -64,6 +65,7 @@ const mainNavItems: NavItem[] = [
   { label: "Subscriptions Plan", href: "/subscriptions", icon: CreditCard },
   { label: "Payments", href: "/payments", icon: Receipt },
   { label: "Blogs", href: "/blog", icon: FileText },
+  { label: "SEO", href: "/seo", icon: Globe },
   { label: "Notification", href: "/notifications", icon: Bell },
   { label: "Settings", href: "/settings", icon: Settings },
 ]

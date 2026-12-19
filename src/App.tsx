@@ -23,6 +23,7 @@ import ListingFaqs from "@/pages/faqs/ListingFaqs"
 import Advertisements from "@/pages/advertisements/Advertisements"
 import Blog from "@/pages/blog/Blog"
 import BlogForm from "@/pages/blog/BlogForm"
+import Seo from "@/pages/seo/Seo"
 
 function App() {
   return (
@@ -54,6 +55,7 @@ function App() {
           <Route path="/blog" element={<Blog />} />
           <Route path="/blog/create" element={<BlogForm />} />
           <Route path="/blog/:id/edit" element={<BlogForm />} />
+          <Route path="/seo" element={<Seo />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

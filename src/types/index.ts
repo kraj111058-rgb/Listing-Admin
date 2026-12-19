@@ -12,4 +12,5 @@ export * from "./faq.types"
 export * from "./service-product.types"
 export * from "./service-product-inquiry.types"
 export * from "./payment.types"
+export * from "./seo.types"
 

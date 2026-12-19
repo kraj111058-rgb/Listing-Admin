@@ -13,7 +13,8 @@ const DATABASE = {
     LISTING_SERVICES_PRODUCTS: "listing_services_products",
     SERVICE_PRODUCT_INQUIRIES: "service_product_inquiries",
     LISTING_REVIEWS: "listing_reviews",
-    PAYMENTS: "payments"
+    PAYMENTS: "payments",
+    SEO_PAGES: "seo_pages"
 }
 
 const STORAGE = {
