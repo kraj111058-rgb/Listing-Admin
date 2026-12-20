@@ -72,15 +72,15 @@ Whenever working on any feature across **Listing-Admin** or **Listing-Web**, str
 - [ ] **Home Minor Cleanups**:
   - `src/components/features/home/hero.tsx`: Replace mock `popularSearches` (`@/data`) with dynamic categories or clean local constants.
   - `src/components/features/home/get-discovered.tsx`: Move static `featuresList` out of `@/data` into local component constant.
-- [ ] **Dynamic Admin SEO Module *(Do Last)***: Create `seo_pages` table (`path`, `page_name`, `title`, `description`, `keywords`) + Admin CRUD + `buildDynamicMetadata()` in `Listing-Web/src/lib/seo/seo-metadata.ts` for static public pages.
+- [x] **Dynamic Admin SEO Module**: `public.seo_pages` table (`15-seo-pages.sql`), Admin `/seo` live Supabase CRUD (`seo.service.ts`, `useSeoPages`, `SeoModal`, `SeoPagesTable`, `SeoStats`), and `Listing-Web` dynamic `generateMetadata()` (`buildDynamicMetadata()` + `revalidate = 60` across all 11 static public pages) completed.
 
 ### B. Notifications Module (`Listing-Admin` + `Listing-Web`) *(Deferred — Do Later / `baad me`)*
 - [ ] Create `docs-supabase/15-notifications.sql` (`public.notifications` table, RLS policies, triggers/preferences as needed).
 - [ ] **Listing-Admin**: Replace mock `@/data` in `Notifications.tsx`, `NotificationsTable.tsx`, `NotificationStats.tsx`, `SendNotificationModal.tsx`, `Navbar.tsx`.
 - [ ] **Listing-Web**: Replace mock `@/data` in `notifications-view.tsx`, `notifications-table.tsx`, `dashboard-topbar.tsx`.
 
-### C. Email Templates Branded HTML UI (4 Auth + 2 Payment)
-- [ ] Upgrade all 6 email HTML templates (4 Supabase Auth emails + `Paid` / `Rejected` templates in `send-payment-email/index.ts`) to a unified branded OneListy HTML design.
+### C. Email Templates Branded HTML UI (2 Auth + 2 Payment)
+- [ ] Upgrade all 4 active email HTML templates (2 Supabase Auth: **Confirm Signup** & **Reset Password**, plus 2 `send-payment-email/index.ts` templates: **Paid** & **Rejected**) to a unified branded OneListy HTML design.
 
 ### D. Supabase Advisor Warnings Cleanup *(Deferred — details in [`docs-supabase/SUPABASE_PENDING_NOTES.md`](./docs-supabase/SUPABASE_PENDING_NOTES.md))*
 - [ ] Pin `search_path` on `handle_new_user()`, `handle_user_email_confirmed()`, `is_admin()`.
@@ -91,8 +91,10 @@ Whenever working on any feature across **Listing-Admin** or **Listing-Web**, str
 - [ ] Implement live Advertisements module replacing `<ComingSoon />` in `src/pages/advertisements/Advertisements.tsx` (when scheduled).
 
 ### F. Production Launch & Optional Enhancements
-- [ ] Update Edge Function Secret `WEB_APP_URL` from `http://localhost:3000` to live production domain (`https://listing-website-kohl.vercel.app` or custom domain).
-- [ ] Verify custom domain in Resend and update `from` email in `send-payment-email/index.ts` and Supabase Auth Custom SMTP.
+- [x] **Custom Domain Connected (`https://www.onelisty.com`)**: Verified domain & DNS, updated `Listing-Web/.env` (`NEXT_PUBLIC_APP_URL`), added `VITE_APP_URL` across `Listing-Admin` (`.env`, `BlogTable.tsx`, `Sidebar.tsx`, `ListingDetails.tsx`), updated real OneListy social links (`footer.tsx`, `seo-config.ts`), and moved `STATIC_PAGE_SEO_FALLBACK` to `seo-config.ts`.
+- [x] **Supabase Auth URL Configuration**: Updated `Site URL` (`https://www.onelisty.com`) and `Redirect URLs` (`https://www.onelisty.com/**`).
+- [x] **Edge Function Secret (`WEB_APP_URL`)**: Updated `WEB_APP_URL` in Supabase Edge Functions Secrets to `https://www.onelisty.com` *(fallback string in `send-payment-email/index.ts` can be updated on next function redeploy)*.
+- [ ] Verify custom domain in Resend and update `from` email from `OneListy <onboarding@resend.dev>` to `OneListy <no-reply@onelisty.com>` in `send-payment-email/index.ts` and Supabase Auth Custom SMTP *(deferred for now)*.
 - [ ] Optional: Google OAuth (`Continue with Google`) via `supabase.auth.signInWithOAuth({ provider: 'google' })`.
 
 ---
@@ -106,5 +108,6 @@ Whenever working on any feature across **Listing-Admin** or **Listing-Web**, str
 - [x] Table 13: `public.service_product_inquiries` (`11-service-product-inquiries.sql`)
 - [x] Table 14: `public.listing_reviews` (`12-listing-reviews.sql`)
 - [x] Table 15: `public.payments` (`13-payments.sql`) + `send-payment-email` Edge Function & Webhook (`14-payment-email-webhook.md`)
+- [x] Table 16: `public.seo_pages` (`15-seo-pages.sql` — Admin CRUD + `Listing-Web` dynamic metadata live)
 - [ ] Future: `public.notifications` (when Notifications Module is implemented)
 - [ ] Future: `public.advertisements` (when Advertisements Module is implemented)
