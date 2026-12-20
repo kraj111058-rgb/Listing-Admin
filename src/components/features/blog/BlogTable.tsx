@@ -249,7 +249,7 @@ const BlogTable = () => {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() => window.open(`https://listing-website-kohl.vercel.app/blog/${blog.slug}`, "_blank")}
+                      onClick={() => window.open(`${import.meta.env.VITE_APP_URL}/blog/${blog.slug}`, "_blank")}
                       className="w-full justify-start gap-2 h-8 px-2.5 text-xs font-semibold hover:bg-muted text-foreground cursor-pointer rounded-lg transition-colors group"
                     >
                       <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />

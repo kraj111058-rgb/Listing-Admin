@@ -1102,7 +1102,7 @@ const ListingDetails = () => {
                     </h4>
                     <div className="p-3.5 sm:p-4 rounded-xl border border-border bg-card space-y-1 shadow-2xs font-sans overflow-hidden">
                       <div className="text-xs text-emerald-700 dark:text-emerald-400 font-mono truncate block">
-                        https://listing-website-kohl.vercel.app/listings/{listing.slug || listing.id.toLowerCase()}
+                        {import.meta.env.VITE_APP_URL}/listings/{listing.slug || listing.id.toLowerCase()}
                       </div>
                       <div className="text-sm sm:text-base font-semibold text-blue-600 hover:underline cursor-pointer truncate block">
                         {listing.meta_title}

@@ -255,7 +255,7 @@ const Sidebar = ({ isOpen = false, onClose }: SidebarProps) => {
             Shortcut
           </p>
           <a
-            href="https://listing-website-kohl.vercel.app/"
+            href={`${import.meta.env.VITE_APP_URL}/`}
             target="_blank"
             rel="noreferrer"
             onClick={onClose}
