@@ -93,8 +93,8 @@ Whenever working on any feature across **Listing-Admin** or **Listing-Web**, str
 ### F. Production Launch & Optional Enhancements
 - [x] **Custom Domain Connected (`https://www.onelisty.com`)**: Verified domain & DNS, updated `Listing-Web/.env` (`NEXT_PUBLIC_APP_URL`), added `VITE_APP_URL` across `Listing-Admin` (`.env`, `BlogTable.tsx`, `Sidebar.tsx`, `ListingDetails.tsx`), updated real OneListy social links (`footer.tsx`, `seo-config.ts`), and moved `STATIC_PAGE_SEO_FALLBACK` to `seo-config.ts`.
 - [x] **Supabase Auth URL Configuration**: Updated `Site URL` (`https://www.onelisty.com`) and `Redirect URLs` (`https://www.onelisty.com/**`).
-- [x] **Edge Function Secret (`WEB_APP_URL`)**: Updated `WEB_APP_URL` in Supabase Edge Functions Secrets to `https://www.onelisty.com` *(fallback string in `send-payment-email/index.ts` can be updated on next function redeploy)*.
-- [ ] Verify custom domain in Resend and update `from` email from `OneListy <onboarding@resend.dev>` to `OneListy <no-reply@onelisty.com>` in `send-payment-email/index.ts` and Supabase Auth Custom SMTP *(deferred for now)*.
+- [x] **Edge Function Secret (`WEB_APP_URL`)**: Updated `WEB_APP_URL` in Supabase Edge Functions Secrets and fallback in `send-payment-email/index.ts` (v3) to `https://www.onelisty.com`.
+- [x] **Resend Custom Domain (`onelisty.com`)**: Verified domain in Resend (`rsend.onelisty.com` SPF + `onelisty.com` DKIM), updated `from` email to `OneListy <no-reply@onelisty.com>` in `send-payment-email/index.ts` (v3 `ACTIVE`) and Supabase Auth Custom SMTP, and verified live Inbox delivery (`mailed-by: rsend.onelisty.com`, `signed-by: onelisty.com`, TLS).
 - [ ] Optional: Google OAuth (`Continue with Google`) via `supabase.auth.signInWithOAuth({ provider: 'google' })`.
 
 ---
