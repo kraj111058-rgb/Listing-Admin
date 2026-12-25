@@ -1,16 +1,21 @@
-import { BlogCategoryStatus, BlogStatus } from "@/enums"
+import { BlogAuthorStatus, BlogCategoryStatus, BlogStatus } from "@/enums"
 import { supabase, SUPABASE_CONSTANTS } from "@/lib/supabase"
 import type {
+  BlogAuthorData,
+  BlogAuthorQueryParams,
+  BlogAuthorResponse,
   BlogCategoryData,
   BlogCategoryQueryParams,
   BlogCategoryResponse,
-  BlogPostQueryParams,
   BlogPostData,
   BlogPostDataWithCategory,
+  BlogPostQueryParams,
+  BlogPostResponse,
   BlogStatsData,
+  CreateBlogAuthorPayload,
   CreateBlogCategoryPayload,
   CreateBlogPostPayload,
-  BlogPostResponse,
+  UpdateBlogAuthorPayload,
   UpdateBlogCategoryPayload,
   UpdateBlogPostPayload
 } from "@/types"
@@ -163,7 +168,103 @@ export const blogService = {
   },
 
   // ==========================================================
-  // 2. BLOG POSTS API
+  // 2. BLOG AUTHORS API
+  // ==========================================================
+
+  getAuthors: async (params?: BlogAuthorQueryParams): Promise<BlogAuthorResponse> => {
+    const page = params?.page ?? 1
+    const pageLimit = params?.pageLimit ?? 10
+    const search = params?.search?.trim()
+    const status = params?.status
+
+    const from = (page - 1) * pageLimit
+    const to = from + pageLimit - 1
+
+    let query = supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.BLOG_AUTHORS)
+      .select("*, blogs(count)", { count: "exact" })
+
+    if (search) {
+      const cleanSearch = search.replace(/[,()]/g, "").trim()
+      if (cleanSearch) {
+        query = query.or(`name.ilike.%${cleanSearch}%,role.ilike.%${cleanSearch}%`)
+      }
+    }
+
+    if (status && status !== "All") {
+      query = query.eq("status", status)
+    }
+
+    const { data, error, count } = await query
+      .order("created_at", { ascending: false })
+      .range(from, to)
+
+    if (error) throw new Error(error.message)
+
+    const total = count ?? 0
+    const totalPages = Math.ceil(total / pageLimit)
+
+    return {
+      data: data ?? [],
+      total,
+      page,
+      pageLimit,
+      totalPages,
+    }
+  },
+
+  getActiveAuthors: async (): Promise<BlogAuthorData[]> => {
+    const { data, error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.BLOG_AUTHORS)
+      .select("*")
+      .eq("status", BlogAuthorStatus.ACTIVE)
+      .order("name", { ascending: true })
+
+    if (error) throw new Error(error.message)
+    return data ?? []
+  },
+
+  createAuthor: async (payload: CreateBlogAuthorPayload): Promise<BlogAuthorData> => {
+    const { data, error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.BLOG_AUTHORS)
+      .insert(payload)
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  updateAuthor: async (id: string, payload: UpdateBlogAuthorPayload): Promise<BlogAuthorData> => {
+    const { data, error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.BLOG_AUTHORS)
+      .update({
+        ...payload,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .select()
+      .single()
+
+    if (error) throw new Error(error.message)
+    return data
+  },
+
+  toggleAuthorStatus: async (id: string, newStatus: BlogAuthorStatus): Promise<BlogAuthorData> => {
+    return blogService.updateAuthor(id, { status: newStatus })
+  },
+
+  deleteAuthor: async (id: string): Promise<void> => {
+    const { error } = await supabase
+      .from(SUPABASE_CONSTANTS.DB_TABLES.BLOG_AUTHORS)
+      .delete()
+      .eq("id", id)
+
+    if (error) throw new Error(error.message)
+  },
+
+  // ==========================================================
+  // 3. BLOG POSTS API
   // ==========================================================
 
   // Fetch blogs with server-side pagination, search & status filter
@@ -178,19 +279,19 @@ export const blogService = {
 
     let query = supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.BLOGS)
-      .select("*, category:category_id (*)", { count: "exact" })
+      .select("*, category:category_id (*), author_profile:author_id (*)", { count: "exact" })
 
     // Apply status filter ('Published' | 'Draft')
     if (status && status !== "All") {
       query = query.eq("status", status)
     }
 
-    // Apply search filter (title, slug, or author)
+    // Apply search filter (title or slug)
     if (search) {
       const cleanSearch = search.replace(/[,()]/g, "").trim()
       if (cleanSearch) {
         query = query.or(
-          `title.ilike.%${cleanSearch}%,slug.ilike.%${cleanSearch}%,author.ilike.%${cleanSearch}%`
+          `title.ilike.%${cleanSearch}%,slug.ilike.%${cleanSearch}%`
         )
       }
     }
@@ -240,11 +341,11 @@ export const blogService = {
     }
   },
 
-  // Fetch single blog by ID with joined category
+  // Fetch single blog by ID with joined category & author
   getBlogById: async (id: string): Promise<BlogPostDataWithCategory> => {
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.BLOGS)
-      .select(`*, category:category_id (*)`)
+      .select(`*, category:category_id (*), author_profile:author_id (*)`)
       .eq("id", id)
       .single()
 
@@ -257,7 +358,7 @@ export const blogService = {
   getBlogBySlug: async (slug: string): Promise<BlogPostDataWithCategory> => {
     const { data, error } = await supabase
       .from(SUPABASE_CONSTANTS.DB_TABLES.BLOGS)
-      .select(`*, category:category_id (*) `)
+      .select(`*, category:category_id (*), author_profile:author_id (*)`)
       .eq("slug", slug)
       .single();
 

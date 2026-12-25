@@ -18,6 +18,28 @@ export const blogCategorySchema = z.object({
   status: z.enum(["Active", "Inactive"]),
 })
 
+export const blogAuthorSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Author name is required")
+    .max(60, "Author name must be under 60 characters"),
+  role: z
+    .string()
+    .trim()
+    .min(1, "Author role is required")
+    .max(80, "Author role must be under 80 characters"),
+  about: z.string().trim().optional(),
+  avatar: z
+    .string()
+    .min(1, "Please upload an author photo"),
+  instagram: z.string().trim().optional(),
+  facebook: z.string().trim().optional(),
+  twitter: z.string().trim().optional(),
+  linkedin: z.string().trim().optional(),
+  status: z.enum(["Active", "Inactive"]),
+})
+
 export const blogSchema = z.object({
   title: z
     .string()
@@ -36,24 +58,9 @@ export const blogSchema = z.object({
   category_id: z
     .string()
     .min(1, "Please select a category"),
-  author: z
+  author_id: z
     .string()
-    .trim()
-    .min(1, "Author name is required")
-    .max(60, "Author name must be under 60 characters"),
-  author_role: z
-    .string()
-    .trim()
-    .min(1, "Author role is required")
-    .max(80, "Author role must be under 80 characters"),
-  author_about: z.string().trim().optional(),
-  author_avatar: z
-    .string()
-    .min(1, "Please upload an author photo"),
-  author_instagram: z.string().trim().optional(),
-  author_facebook: z.string().trim().optional(),
-  author_twitter: z.string().trim().optional(),
-  author_linkedin: z.string().trim().optional(),
+    .min(1, "Please select an author"),
   tags: z
     .string()
     .trim()
@@ -88,4 +95,5 @@ export const blogSchema = z.object({
 })
 
 export type BlogCategoryFormValues = z.infer<typeof blogCategorySchema>
+export type BlogAuthorFormValues = z.infer<typeof blogAuthorSchema>
 export type BlogFormValues = z.infer<typeof blogSchema>

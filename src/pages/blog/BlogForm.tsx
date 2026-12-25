@@ -1,19 +1,16 @@
 import {
-  FacebookIcon,
   ImageUpload,
   InputWithLabel,
-  InstagramIcon,
-  LinkedinIcon,
   Loader,
   SelectWithLabel,
   TextareaWithLabel,
   TextEditorwithLabel,
-  TwitterIcon,
 } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import {
+  useActiveBlogAuthors,
   useActiveBlogCategories,
   useBlogDetail,
   useCreateBlog,
@@ -42,11 +39,17 @@ const BlogForm = () => {
   const isEdit = Boolean(id)
   const navigate = useNavigate()
 
-  // 1. Fetch live active categories for the category selector
+  // 1. Fetch live active categories & authors for selectors
   const { data: activeCategories = [], isLoading: isCategoriesLoading } = useActiveBlogCategories()
   const categoryOptions = activeCategories.map((cat) => ({
     value: cat.id,
     label: cat.name,
+  }))
+
+  const { data: activeAuthors = [], isLoading: isAuthorsLoading } = useActiveBlogAuthors()
+  const authorOptions = activeAuthors.map((a) => ({
+    value: a.id,
+    label: `${a.name} (${a.role})`,
   }))
 
   // 2. Fetch existing blog post in edit mode
@@ -54,7 +57,6 @@ const BlogForm = () => {
 
   // 3. Local file state (uploaded to Supabase Storage ONLY on form submit)
   const [coverFile, setCoverFile] = useState<File | null>(null)
-  const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [isSlugManual, setIsSlugManual] = useState(isEdit)
 
   // 4. Mutations
@@ -76,14 +78,7 @@ const BlogForm = () => {
       title: "",
       slug: "",
       category_id: "",
-      author: "",
-      author_role: "",
-      author_about: "",
-      author_avatar: "",
-      author_instagram: "",
-      author_facebook: "",
-      author_twitter: "",
-      author_linkedin: "",
+      author_id: "",
       tags: "",
       image: "",
       excerpt: "",
@@ -105,14 +100,7 @@ const BlogForm = () => {
         title: existingBlog.title,
         slug: existingBlog.slug,
         category_id: existingBlog.category_id || "",
-        author: existingBlog.author,
-        author_role: existingBlog.author_role || "",
-        author_about: existingBlog.author_about || "",
-        author_avatar: existingBlog.author_avatar || "",
-        author_instagram: existingBlog.author_instagram || "",
-        author_facebook: existingBlog.author_facebook || "",
-        author_twitter: existingBlog.author_twitter || "",
-        author_linkedin: existingBlog.author_linkedin || "",
+        author_id: existingBlog.author_id || "",
         tags: existingBlog.tags?.join(", ") || "",
         image: existingBlog.image || "",
         excerpt: existingBlog.excerpt || "",
@@ -126,10 +114,9 @@ const BlogForm = () => {
     }
   }, [existingBlog, isEdit, reset])
 
-  // Submit Handler: uploads images to Supabase Storage only on submit
+  // Submit Handler: uploads cover image to Supabase Storage only on submit
   const onSubmit = async (data: BlogFormValues) => {
     let finalImageUrl = data.image
-    let finalAvatarUrl = data.author_avatar
     const filesToRemove: string[] = []
 
     // 1. Upload Cover Image ONLY on submit if a new file was chosen
@@ -150,25 +137,7 @@ const BlogForm = () => {
       filesToRemove.push(existingBlog.image)
     }
 
-    // 2. Upload Author Avatar ONLY on submit if a new file was chosen
-    if (avatarFile) {
-      const avatarRes = await uploadFile({
-        file: avatarFile,
-        folder: SUPABASE_CONSTANTS.STORAGE.FOLDERS.BLOG_AUTHORS,
-      })
-      finalAvatarUrl = avatarRes.publicUrl
-
-      // Cleanup old avatar if it was replaced in edit mode
-      if (isEdit && existingBlog?.author_avatar && existingBlog.author_avatar !== finalAvatarUrl) {
-        filesToRemove.push(existingBlog.author_avatar)
-      }
-    } else if (isEdit && existingBlog?.author_avatar && !data.author_avatar) {
-      // Cleanup old avatar if it was removed in edit mode without selecting a new one
-      finalAvatarUrl = ""
-      filesToRemove.push(existingBlog.author_avatar)
-    }
-
-    // 3. Batch delete any replaced or removed old files from Supabase Storage
+    // 2. Batch delete any replaced or removed old cover files from Supabase Storage
     if (filesToRemove.length > 0) {
       try {
         await removeFiles({ fileUrls: filesToRemove })
@@ -177,7 +146,7 @@ const BlogForm = () => {
       }
     }
 
-    // 4. Parse tags
+    // 3. Parse tags
     const parsedTags = data.tags
       ? data.tags
           .split(",")
@@ -185,17 +154,11 @@ const BlogForm = () => {
           .filter(Boolean)
       : []
 
-    // 5. Construct payload spreading data and overriding transformed fields
+    // 4. Construct payload spreading data and overriding transformed fields
     const payload: CreateBlogPostPayload = {
       ...data,
       tags: parsedTags,
       image: finalImageUrl,
-      author_avatar: finalAvatarUrl,
-      author_about: data.author_about?.trim() || null,
-      author_instagram: data.author_instagram?.trim() || null,
-      author_facebook: data.author_facebook?.trim() || null,
-      author_twitter: data.author_twitter?.trim() || null,
-      author_linkedin: data.author_linkedin?.trim() || null,
       published_at:
         data.status === "Published"
           ? existingBlog?.published_at || new Date().toISOString()
@@ -583,158 +546,32 @@ const BlogForm = () => {
               />
             </div>
 
-            {/* 3. Author Profile Card */}
+            {/* 3. Author Selector Card */}
             <div className="rounded-2xl border border-border bg-card shadow-xs p-6 space-y-4">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground block border-b border-border pb-3">
-                Author Profile
+                Author
               </span>
 
-              {/* Author Photo */}
               <Controller
-                name="author_avatar"
+                name="author_id"
                 control={control}
                 render={({ field }) => (
-                  <ImageUpload
-                    id="author_avatar"
-                    label="Author Photo"
+                  <SelectWithLabel
+                    id="author_id"
+                    label="Blog Author"
+                    placeholder={
+                      isAuthorsLoading
+                        ? "Loading authors..."
+                        : "Select author..."
+                    }
+                    options={authorOptions}
                     value={field.value}
-                    onChange={field.onChange}
-                    onFileSelect={setAvatarFile}
-                    error={errors.author_avatar?.message}
-                    disabled={isPending}
-                    description="Upload author profile picture (max. 5MB)"
-                    className="[&>div.flex]:flex-col! [&>div.flex]:items-center! [&>div.flex]:text-center [&>div.flex>div:first-child]:size-20! [&>div.flex>div:first-child]:rounded-full! [&>div.flex>div:last-child]:w-full [&>div.flex>div:last-child]:text-center [&>div.flex>div:last-child>div:first-child>p]:justify-center [&>div.flex>div:last-child>div:last-child]:justify-center [&>div.flex>div:last-child>div:last-child]:flex-wrap"
+                    onValueChange={field.onChange}
+                    error={errors.author_id?.message}
+                    disabled={isPending || isAuthorsLoading}
                   />
                 )}
               />
-
-              {/* Author Name */}
-              <Controller
-                name="author"
-                control={control}
-                render={({ field }) => (
-                  <InputWithLabel
-                    id="author"
-                    type="text"
-                    label="Author Name"
-                    placeholder="e.g. Raj Sharma"
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.author?.message}
-                    disabled={isPending}
-                  />
-                )}
-              />
-
-              {/* Author Role */}
-              <Controller
-                name="author_role"
-                control={control}
-                render={({ field }) => (
-                  <InputWithLabel
-                    id="author_role"
-                    type="text"
-                    label="Author Role / Designation"
-                    placeholder="e.g. Senior Business Strategist"
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.author_role?.message}
-                    disabled={isPending}
-                  />
-                )}
-              />
-
-              {/* Author About (Optional) */}
-              <Controller
-                name="author_about"
-                control={control}
-                render={({ field }) => (
-                  <TextareaWithLabel
-                    id="author_about"
-                    label="Author About (Optional)"
-                    placeholder="Write a brief bio or background about the author..."
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.author_about?.message}
-                    disabled={isPending}
-                  />
-                )}
-              />
-
-              {/* Author Social Links */}
-              <div className="pt-3 border-t border-border space-y-3">
-                <span className="text-xs font-semibold text-muted-foreground block">
-                  Author Social Profiles (Optional)
-                </span>
-
-                <Controller
-                  name="author_linkedin"
-                  control={control}
-                  render={({ field }) => (
-                    <InputWithLabel
-                      id="author_linkedin"
-                      type="url"
-                      placeholder="https://linkedin.com/in/username"
-                      value={field.value}
-                      onChange={field.onChange}
-                      error={errors.author_linkedin?.message}
-                      disabled={isPending}
-                      leftElement={<LinkedinIcon className="size-4" />}
-                    />
-                  )}
-                />
-
-                <Controller
-                  name="author_twitter"
-                  control={control}
-                  render={({ field }) => (
-                    <InputWithLabel
-                      id="author_twitter"
-                      type="url"
-                      placeholder="https://x.com/username"
-                      value={field.value}
-                      onChange={field.onChange}
-                      error={errors.author_twitter?.message}
-                      disabled={isPending}
-                      leftElement={<TwitterIcon className="size-4" />}
-                    />
-                  )}
-                />
-
-                <Controller
-                  name="author_instagram"
-                  control={control}
-                  render={({ field }) => (
-                    <InputWithLabel
-                      id="author_instagram"
-                      type="url"
-                      placeholder="https://instagram.com/username"
-                      value={field.value}
-                      onChange={field.onChange}
-                      error={errors.author_instagram?.message}
-                      disabled={isPending}
-                      leftElement={<InstagramIcon className="size-4" />}
-                    />
-                  )}
-                />
-
-                <Controller
-                  name="author_facebook"
-                  control={control}
-                  render={({ field }) => (
-                    <InputWithLabel
-                      id="author_facebook"
-                      type="url"
-                      placeholder="https://facebook.com/username"
-                      value={field.value}
-                      onChange={field.onChange}
-                      error={errors.author_facebook?.message}
-                      disabled={isPending}
-                      leftElement={<FacebookIcon className="size-4" />}
-                    />
-                  )}
-                />
-              </div>
             </div>
           </div>
         </div>

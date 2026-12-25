@@ -80,7 +80,7 @@ const BlogTable = () => {
   const handleConfirmDelete = () => {
     if (!deleteModalBlog) return
 
-    const filesToRemove = [deleteModalBlog.image, deleteModalBlog.author_avatar].filter(Boolean) as string[]
+    const filesToRemove = [deleteModalBlog.image].filter(Boolean) as string[]
 
     deleteBlog(deleteModalBlog.id, {
       onSuccess: () => {
@@ -145,16 +145,17 @@ const BlogTable = () => {
         id: "author",
         header: "Author",
         cell: ({ row }) => {
-          const blog = row.original
+          const authorName = row.original.author_profile?.name || "Unknown Author"
+          const authorAvatar = row.original.author_profile?.avatar || undefined
           return (
             <div className="flex items-center gap-2.5 min-w-[130px]">
               <UserAvatar
-                name={blog.author}
-                src={blog.author_avatar || undefined}
+                name={authorName}
+                src={authorAvatar}
                 className="size-10"
               />
               <span className="text-xs font-semibold text-foreground truncate">
-                {blog.author}
+                {authorName}
               </span>
             </div>
           )
@@ -286,7 +287,7 @@ const BlogTable = () => {
         columns={columns}
         data={blogs}
         isLoading={isLoading}
-        searchPlaceholder="Search blogs by title, slug, or author..."
+        searchPlaceholder="Search blogs by title or slug..."
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         total={total}

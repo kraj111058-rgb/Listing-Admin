@@ -1,6 +1,6 @@
-import type { BlogCategoryStatus, BlogStatus } from "@/enums";
+import type { BlogAuthorStatus, BlogCategoryStatus, BlogStatus } from "@/enums";
 import type { BlogCategoryFormValues } from "@/schemas";
-import type { PaginatedResponse } from "./common.types";
+import type { PaginatedResponse, PaginationParams } from "./common.types";
 
 // Blogs-Category
 
@@ -26,6 +26,38 @@ export interface BlogCategoryData {
 
 export type BlogCategoryResponse= PaginatedResponse<BlogCategoryData>;
 
+// Blog Authors
+
+export interface BlogAuthorData {
+  id: string
+  name: string
+  role: string
+  about: string | null
+  avatar: string
+  instagram: string | null
+  facebook: string | null
+  twitter: string | null
+  linkedin: string | null
+  status: BlogAuthorStatus
+  created_at: string
+  updated_at: string
+  blogs?: { count: number }[]
+}
+
+export type CreateBlogAuthorPayload = Omit<
+  BlogAuthorData,
+  "id" | "created_at" | "updated_at" | "blogs"
+>;
+
+export type UpdateBlogAuthorPayload = Partial<CreateBlogAuthorPayload>;
+
+export interface BlogAuthorQueryParams extends PaginationParams {
+  search?: string
+  status?: string
+}
+
+export type BlogAuthorResponse = PaginatedResponse<BlogAuthorData>;
+
 // Blogs
 
 export interface BlogPostQueryParams {
@@ -46,14 +78,7 @@ export interface BlogPostData {
   title: string
   slug: string
   category_id: string
-  author: string
-  author_role: string | null
-  author_about: string | null
-  author_avatar: string | null
-  author_instagram: string | null
-  author_facebook: string | null
-  author_twitter: string | null
-  author_linkedin: string | null
+  author_id: string
   tags: string[]
   image: string
   excerpt: string
@@ -76,6 +101,7 @@ export type UpdateBlogPostPayload = Partial<CreateBlogPostPayload>;
 
 export interface BlogPostDataWithCategory extends BlogPostData {
   category?: BlogCategoryData | null
+  author_profile?: BlogAuthorData | null
 }
 
 export type BlogPostResponse = PaginatedResponse<BlogPostDataWithCategory>;

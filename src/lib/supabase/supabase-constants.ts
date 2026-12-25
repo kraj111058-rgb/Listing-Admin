@@ -1,6 +1,7 @@
 const DATABASE = {
     USERS: "users",
     BLOGS_CATEGORY: "blog-category",
+    BLOG_AUTHORS: "blog_authors",
     BLOGS: "blogs",
     CONTACT_INQUIRIES: "contact_inquiries",
     BANNER_AD_INQUIRIES: "banner_ad_inquiries",

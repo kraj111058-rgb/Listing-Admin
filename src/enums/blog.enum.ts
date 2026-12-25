@@ -11,3 +11,10 @@ export const BlogCategoryStatus = {
 } as const
 
 export type BlogCategoryStatus = (typeof BlogCategoryStatus)[keyof typeof BlogCategoryStatus]
+
+export const BlogAuthorStatus = {
+  ACTIVE: "Active",
+  INACTIVE: "Inactive",
+} as const
+
+export type BlogAuthorStatus = (typeof BlogAuthorStatus)[keyof typeof BlogAuthorStatus]

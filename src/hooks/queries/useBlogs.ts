@@ -1,10 +1,13 @@
-import type { BlogCategoryStatus, BlogStatus } from "@/enums"
+import type { BlogAuthorStatus, BlogCategoryStatus, BlogStatus } from "@/enums"
 import { blogService } from "@/services"
 import type {
+  BlogAuthorQueryParams,
   BlogCategoryQueryParams,
   BlogPostQueryParams,
+  CreateBlogAuthorPayload,
   CreateBlogCategoryPayload,
   CreateBlogPostPayload,
+  UpdateBlogAuthorPayload,
   UpdateBlogCategoryPayload,
   UpdateBlogPostPayload
 } from "@/types"
@@ -24,6 +27,9 @@ export const BLOG_QUERY_KEYS = {
   categoriesList: (params?: BlogCategoryQueryParams) => ["blog-categories", "list", params] as const,
   activeCategories: ["blog-categories", "active"] as const,
   categoryDetail: (id: string) => ["blog-categories", id] as const,
+  allAuthors: ["blog-authors"] as const,
+  authorsList: (params?: BlogAuthorQueryParams) => ["blog-authors", "list", params] as const,
+  activeAuthors: ["blog-authors", "active"] as const,
 } as const
 
 // ==========================================================
@@ -108,7 +114,89 @@ export const useDeleteBlogCategory = () => {
 }
 
 // ==========================================================
-// 2. BLOG POSTS HOOKS
+// 2. BLOG AUTHORS HOOKS
+// ==========================================================
+
+export const useBlogAuthors = (params?: BlogAuthorQueryParams) => {
+  return useQuery({
+    queryKey: BLOG_QUERY_KEYS.authorsList(params),
+    queryFn: () => blogService.getAuthors(params),
+    staleTime: 1000 * 60 * 2,
+  })
+}
+
+export const useActiveBlogAuthors = () => {
+  return useQuery({
+    queryKey: BLOG_QUERY_KEYS.activeAuthors,
+    queryFn: () => blogService.getActiveAuthors(),
+    staleTime: 1000 * 60 * 5,
+  })
+}
+
+export const useCreateBlogAuthor = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: CreateBlogAuthorPayload) => blogService.createAuthor(payload),
+    onSuccess: () => {
+      toast.success("Author created successfully.")
+      queryClient.invalidateQueries({ queryKey: BLOG_QUERY_KEYS.allAuthors })
+    },
+    onError: (error) => {
+      toast.error(error.message)
+    },
+  })
+}
+
+export const useUpdateBlogAuthor = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateBlogAuthorPayload }) => blogService.updateAuthor(id, payload),
+    onSuccess: () => {
+      toast.success("Author updated successfully.")
+      queryClient.invalidateQueries({ queryKey: BLOG_QUERY_KEYS.allAuthors })
+      queryClient.invalidateQueries({ queryKey: BLOG_QUERY_KEYS.allBlogs })
+    },
+    onError: (error) => {
+      toast.error(error.message)
+    },
+  })
+}
+
+export const useToggleBlogAuthorStatus = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: BlogAuthorStatus }) => blogService.toggleAuthorStatus(id, status),
+    onSuccess: () => {
+      toast.success("Author status updated.")
+      queryClient.invalidateQueries({ queryKey: BLOG_QUERY_KEYS.allAuthors })
+    },
+    onError: (error) => {
+      toast.error(error.message)
+    },
+  })
+}
+
+export const useDeleteBlogAuthor = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => blogService.deleteAuthor(id),
+    onSuccess: () => {
+      toast.success("Author deleted successfully.")
+      queryClient.invalidateQueries({ queryKey: BLOG_QUERY_KEYS.allAuthors })
+      queryClient.invalidateQueries({ queryKey: BLOG_QUERY_KEYS.allBlogs })
+    },
+    onError: (error) => {
+      toast.error(error.message)
+    },
+  })
+}
+
+// ==========================================================
+// 3. BLOG POSTS HOOKS
 // ==========================================================
 
 export const useBlogs = (params?: BlogPostQueryParams) => {
