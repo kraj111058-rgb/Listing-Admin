@@ -6,6 +6,7 @@ import { Modal } from "@/components/common/modal"
 import { Button } from "@/components/ui/button"
 import { InputWithLabel } from "@/components/common/InputWithLabel"
 import { SelectWithLabel } from "@/components/common/SelectWithLabel"
+import { TextareaWithLabel } from "@/components/common/TextareaWithLabel"
 import { citySchema, type CityFormValues } from "@/schemas/city.schema"
 import { CityStatus } from "@/enums"
 import {
@@ -52,6 +53,9 @@ const CityModal = ({ open, onOpenChange, city }: CityModalProps) => {
       slug: "",
       state_id: "",
       state_code: "GJ",
+      meta_title: "",
+      meta_description: "",
+      meta_keywords: "",
       status: CityStatus.ACTIVE,
     },
   })
@@ -64,6 +68,9 @@ const CityModal = ({ open, onOpenChange, city }: CityModalProps) => {
         slug: city.slug,
         state_id: city.state_id,
         state_code: city.state_code,
+        meta_title: city.meta_title || "",
+        meta_description: city.meta_description || "",
+        meta_keywords: city.meta_keywords || "",
         status: city.status,
       })
     } else if (!city && open) {
@@ -73,6 +80,9 @@ const CityModal = ({ open, onOpenChange, city }: CityModalProps) => {
         slug: "",
         state_id: gujaratState?.id || states[0]?.id || "",
         state_code: gujaratState?.code || states[0]?.code || "GJ",
+        meta_title: "",
+        meta_description: "",
+        meta_keywords: "",
         status: CityStatus.ACTIVE,
       })
     }
@@ -109,7 +119,7 @@ const CityModal = ({ open, onOpenChange, city }: CityModalProps) => {
           : "Add a new dynamic city under an Indian state for listings."
       }
       headerIcon={<MapPin className="size-4" />}
-      maxWidth="sm:max-w-xl"
+      maxWidth="sm:max-w-2xl"
       asForm
       onSubmit={handleSubmit(onSubmit)}
       footer={
@@ -195,6 +205,70 @@ const CityModal = ({ open, onOpenChange, city }: CityModalProps) => {
                 placeholder="e.g., ahmedabad"
                 {...field}
                 error={errors?.slug?.message}
+              />
+            )}
+          />
+        </div>
+
+        {/* SEO Metadata Section */}
+        <div className="border-t border-border pt-4 space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground">
+              SEO Metadata
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Configure search engine title, description, and keywords for this city page.
+            </p>
+          </div>
+
+          <Controller
+            name="meta_title"
+            control={control}
+            render={({ field }) => (
+              <InputWithLabel
+                id="city_meta_title"
+                type="text"
+                label="Meta Title"
+                placeholder="e.g. Best Local Businesses in Ahmedabad | OneListy"
+                value={field.value}
+                onChange={field.onChange}
+                error={errors?.meta_title?.message}
+                disabled={isPending}
+              />
+            )}
+          />
+
+          <Controller
+            name="meta_description"
+            control={control}
+            render={({ field }) => (
+              <TextareaWithLabel
+                id="city_meta_description"
+                label="Meta Description"
+                placeholder="Write a concise overview of businesses in this city for search results..."
+                rows={3}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors?.meta_description?.message}
+                disabled={isPending}
+              />
+            )}
+          />
+
+          <Controller
+            name="meta_keywords"
+            control={control}
+            render={({ field }) => (
+              <InputWithLabel
+                id="city_meta_keywords"
+                type="text"
+                label="Meta Keywords"
+                description="Separate multiple keywords with commas."
+                placeholder="e.g. businesses in ahmedabad, ahmedabad directory, local services ahmedabad"
+                value={field.value}
+                onChange={field.onChange}
+                error={errors?.meta_keywords?.message}
+                disabled={isPending}
               />
             )}
           />

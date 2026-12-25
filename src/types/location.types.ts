@@ -19,6 +19,9 @@ export interface CityData {
   slug: string
   state_id: string
   state_code: string
+  meta_title: string
+  meta_description: string
+  meta_keywords: string
   status: CityStatus
   created_at: string
   updated_at: string

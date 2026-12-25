@@ -1,4 +1,4 @@
-import { ImageUpload, InputWithLabel } from "@/components/common"
+import { ImageUpload, InputWithLabel, TextareaWithLabel } from "@/components/common"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -31,7 +31,7 @@ const CategoryForm = () => {
   const navigate = useNavigate()
 
   const [categoryFile, setCategoryFile] = useState<File | null>(null)
-  const [isSlugManual, setIsSlugManual] = useState(isEdit)
+  const [isSlugManual, setIsSlugManual] = useState(false)
 
   // Fetch category data if in edit mode
   const { data: existingCategory, isLoading: isCategoryLoading } = useCategoryById(id as string)
@@ -55,6 +55,9 @@ const CategoryForm = () => {
       name: "",
       slug: "",
       image: "",
+      meta_title: "",
+      meta_description: "",
+      meta_keywords: "",
       status: CategoryStatus.ACTIVE,
     },
   })
@@ -66,17 +69,21 @@ const CategoryForm = () => {
         name: existingCategory.name,
         slug: existingCategory.slug,
         image: existingCategory.image || "",
+        meta_title: existingCategory.meta_title || "",
+        meta_description: existingCategory.meta_description || "",
+        meta_keywords: existingCategory.meta_keywords || "",
         status: existingCategory.status,
       })
-      setIsSlugManual(true)
     } else if (!isEdit) {
       reset({
         name: "",
         slug: "",
         image: "",
+        meta_title: "",
+        meta_description: "",
+        meta_keywords: "",
         status: CategoryStatus.ACTIVE,
       })
-      setIsSlugManual(false)
     }
   }, [existingCategory, isEdit, reset])
 
@@ -163,7 +170,7 @@ const CategoryForm = () => {
                   value={field.value}
                   onChange={(e) => {
                     field.onChange(e)
-                    if (!isSlugManual) {
+                    if (!isSlugManual && !isEdit) {
                       setValue("slug", generateSlug(e.target.value), {
                         shouldValidate: true,
                       })
@@ -269,6 +276,71 @@ const CategoryForm = () => {
                 </div>
               )
             }}
+          />
+        </div>
+
+        {/* SEO Metadata Card */}
+        <div className="rounded-2xl border border-border bg-card shadow-xs p-6 sm:p-8 space-y-5">
+          <div className="border-b border-border pb-3">
+            <h2 className="text-base font-semibold text-foreground">SEO Metadata</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Configure search engine title, description, and keywords for this category page.
+            </p>
+          </div>
+
+          {/* Meta Title */}
+          <Controller
+            name="meta_title"
+            control={control}
+            render={({ field }) => (
+              <InputWithLabel
+                id="meta_title"
+                type="text"
+                label="Meta Title"
+                placeholder="e.g. Best Food & Restaurants in India | OneListy"
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.meta_title?.message}
+                disabled={isPending || isCategoryLoading}
+              />
+            )}
+          />
+
+          {/* Meta Description */}
+          <Controller
+            name="meta_description"
+            control={control}
+            render={({ field }) => (
+              <TextareaWithLabel
+                id="meta_description"
+                label="Meta Description"
+                placeholder="Write a concise overview of this category for search results..."
+                rows={3}
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.meta_description?.message}
+                disabled={isPending || isCategoryLoading}
+              />
+            )}
+          />
+
+          {/* Meta Keywords */}
+          <Controller
+            name="meta_keywords"
+            control={control}
+            render={({ field }) => (
+              <InputWithLabel
+                id="meta_keywords"
+                type="text"
+                label="Meta Keywords"
+                description="Separate multiple keywords with commas."
+                placeholder="e.g. restaurants in india, best food places, local cafes, dining directory"
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.meta_keywords?.message}
+                disabled={isPending || isCategoryLoading}
+              />
+            )}
           />
         </div>
 

@@ -7,6 +7,9 @@ export interface CategoryData {
   name: string
   slug: string
   image: string
+  meta_title: string
+  meta_description: string
+  meta_keywords: string
   status: CategoryStatus
   created_at: string
   updated_at: string
